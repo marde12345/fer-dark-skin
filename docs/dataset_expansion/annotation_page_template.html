@@ -1,0 +1,83 @@
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>FER annotation __ANNOTATOR__ __BATCH__</title>
+<style>
+body{font:15px system-ui,sans-serif;max-width:920px;margin:0 auto;padding:16px;background:#fff;color:#111}
+.warn{background:#fff4d6;border:2px solid #b88a00;padding:8px;border-radius:6px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+img{display:block;width:100%;height:340px;object-fit:contain;background:#eee;border:1px solid #999;margin:10px 0}
+.miss{height:340px;display:flex;align-items:center;justify-content:center;background:#fdecec;color:#a11;font-weight:bold;margin:10px 0}
+fieldset{border:1px solid #bbb;border-radius:6px;margin:8px 0}.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{font-size:16px;padding:9px 12px;border:2px solid #888;border-radius:6px;background:#fff;cursor:pointer;color:#111}
+.opts button.on{outline:3px solid #2457a6;font-weight:bold;background:#dbe8fb}
+#monk button{width:46px;padding:9px 0}#monk button.on{outline:3px solid #2457a6;font-weight:bold}
+textarea{width:100%;box-sizing:border-box;height:44px}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.nav button,label.file{padding:8px 14px;font:inherit;border:1px solid #888;border-radius:4px;background:#fff;cursor:pointer}
+label.file input{display:none}#export{margin-left:auto;font-weight:bold}
+#msg{white-space:pre-wrap;margin-top:6px}#msg.err{color:#a11;font-weight:bold}#msg.ok{color:#1d6b2f}small{color:#555}
+</style></head><body>
+<p class=warn>Restricted, local only. Label the dominant expression in the face and its Monk skin tone (1 lightest, 10 darkest, from cheeks and forehead). If the image itself is unusable, set a technical failure instead. Nothing is saved automatically: export before closing, and use Resume to continue.</p>
+<div class=top><h1 id=cid style="margin:4px 0"></h1><span><b>__ANNOTATOR__ · __BATCH__</b> · <span id=prog></span></span></div>
+<div id=imgbox></div>
+<fieldset><legend>Expression (required unless technical failure)</legend><div class=opts id=labels></div></fieldset>
+<fieldset><legend>Monk skin tone (required unless technical failure; ? = cannot judge)</legend><div class=opts id=monk></div></fieldset>
+<fieldset><legend>Technical image failure (not an emotion; replaces expression and tone)</legend><select id=tech><option value="">none</option></select></fieldset>
+<fieldset><legend>Confidence (optional)</legend><div class=opts id=conf></div></fieldset>
+<label>Note (optional)<textarea id=note></textarea></label>
+<div class=nav><button id=prev>Previous</button><button id=next>Next</button><button id=nextopen>Next unfinished</button>
+<label class=file>Resume from CSV…<input type=file id=resume accept=".csv"></label><button id=export>Export CSV</button></div>
+<div id=msg></div>
+<small>Definitions: annotation protocol, section 4. Do not discuss cases with other annotators.</small>
+<script>
+"use strict";
+const ANN="__ANNOTATOR__",BATCH="__BATCH__",CASES=__CASES__,N=CASES.length;
+const LABELS=["Angry","Disgust","Fear","Happy","Sad","Surprise","Neutral","Ambiguous"];
+const TECH=["not_a_face","face_cut_off","too_blurred_or_small","too_dark_or_bright","other_technical"];
+const CONF=["High","Medium","Low"];
+const MONK=["#f6ede4","#f3e7db","#f7ead0","#eadaba","#d7bd96","#a07e56","#825c43","#604134","#3a312a","#292420"];
+const MVALS=["1","2","3","4","5","6","7","8","9","10","?"];
+const COLS=["case_id","expression_label","monk_tone","technical_flag","confidence","note","annotator_id","batch_id","exported_at","protocol_version","label_set"];
+const st=CASES.map(()=>({label:"",monk:"",tech:"",conf:"",note:""}));let cur=0;const missing=new Set();
+const $=id=>document.getElementById(id);
+const done=s=>!!(s.tech||(s.label&&s.monk));
+function msg(t,c){$("msg").textContent=t;$("msg").className=c||""}
+function mk(parent,vals,key,style){vals.forEach((v,i)=>{const b=document.createElement("button");b.textContent=v;b.dataset.v=v;if(style)style(b,i);
+ b.onclick=()=>{const s=st[cur];s[key]=s[key]==v?"":v;if(key!="conf")s.tech="";render()};$(parent).appendChild(b)})}
+mk("labels",LABELS,"label");mk("conf",CONF,"conf");
+mk("monk",MVALS,"monk",(b,i)=>{if(i<10){b.style.background=MONK[i];b.style.color=i>=5?"#fff":"#111"}});
+TECH.forEach(t=>{const o=document.createElement("option");o.value=t;o.textContent=t;$("tech").appendChild(o)});
+$("tech").onchange=e=>{const s=st[cur];s.tech=e.target.value;if(s.tech){s.label="";s.monk=""}render()};
+$("note").oninput=e=>{st[cur].note=e.target.value};
+function render(){const s=st[cur],c=CASES[cur];$("cid").textContent="Case "+c.id;
+ $("imgbox").innerHTML="";if(missing.has(c.id)){$("imgbox").innerHTML=`<div class=miss>Image missing: ${c.img}</div>`}else{const im=document.createElement("img");im.alt="Face "+c.id;im.src=c.img;im.onerror=()=>{missing.add(c.id);render();msg("Image missing for "+c.id+". Use technical failure other_technical and a note.","err")};$("imgbox").appendChild(im)}
+ $("prog").textContent=`case ${cur+1} of ${N} · ${st.filter(done).length} of ${N} completed`;
+ document.querySelectorAll("#labels button").forEach(b=>b.classList.toggle("on",b.dataset.v==s.label));
+ document.querySelectorAll("#monk button").forEach(b=>b.classList.toggle("on",b.dataset.v==s.monk));
+ document.querySelectorAll("#conf button").forEach(b=>b.classList.toggle("on",b.dataset.v==s.conf));
+ $("tech").value=s.tech;$("note").value=s.note;$("prev").disabled=cur==0;$("next").disabled=cur==N-1}
+$("prev").onclick=()=>{cur--;render()};$("next").onclick=()=>{cur++;render()};
+$("nextopen").onclick=()=>{for(let k=1;k<=N;k++){const j=(cur+k)%N;if(!done(st[j])){cur=j;render();return}}msg("All cases completed. Export the CSV.","ok")};
+document.onkeydown=e=>{if(e.target.tagName=="TEXTAREA")return;if(e.key=="ArrowLeft"&&cur>0){cur--;render()}if(e.key=="ArrowRight"&&cur<N-1){cur++;render()}};
+function parseCSV(t){t=t.replace(/^﻿/,"");const rows=[];let row=[],f="",q=false;
+ for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c=='"')q=true;else if(c==","){row.push(f);f=""}else if(c=="\n"||c=="\r"){if(c=="\r"&&t[i+1]=="\n")i++;row.push(f);rows.push(row);row=[];f=""}else f+=c}
+ if(q)throw new Error("unterminated quoted field");if(f!==""||row.length){row.push(f);rows.push(row)}return rows.filter(r=>!(r.length==1&&r[0]===""))}
+const cell=v=>/[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+function buildCSV(){const t=new Date().toISOString();return [COLS].concat(st.map((s,i)=>[CASES[i].id,s.label,s.monk,s.tech,s.conf,s.note,ANN,BATCH,t,"draft-v3","B"]))
+ .map(r=>r.map(cell).join(",")).join("\r\n")+"\r\n"}
+function applyResume(text){const rows=parseCSV(text),h=rows[0]||[],ix=k=>h.indexOf(k),errs=[];
+ COLS.slice(0,6).forEach(k=>{if(ix(k)<0)errs.push("missing column "+k)});if(errs.length)throw new Error(errs.join("\n"));
+ const byId={};rows.slice(1).forEach((r,n)=>{const id=r[ix("case_id")];if(!CASES.some(c=>c.id==id))errs.push(`row ${n+2}: case ${id} is not in this batch`);else if(byId[id])errs.push("duplicate "+id);else byId[id]=r});
+ CASES.forEach(c=>{if(!byId[c.id])errs.push("missing "+c.id)});
+ if(ix("annotator_id")>=0&&rows.slice(1).some(r=>r[ix("annotator_id")]!=ANN))errs.push("file belongs to another annotator");
+ if(ix("batch_id")>=0&&rows.slice(1).some(r=>r[ix("batch_id")]!=BATCH))errs.push("file belongs to another batch");
+ CASES.forEach(c=>{const r=byId[c.id];if(!r)return;const L=r[ix("expression_label")],M=r[ix("monk_tone")],T=r[ix("technical_flag")],C=r[ix("confidence")];
+  if(L&&!LABELS.includes(L))errs.push(c.id+": bad label "+L);if(M&&!MVALS.includes(M))errs.push(c.id+": bad tone "+M);
+  if(T&&!TECH.includes(T))errs.push(c.id+": bad flag "+T);if(C&&!CONF.includes(C))errs.push(c.id+": bad confidence "+C);if(T&&(L||M))errs.push(c.id+": flag and label both set")});
+ if(errs.length)throw new Error(errs.slice(0,12).join("\n"));
+ CASES.forEach((c,i)=>{const r=byId[c.id];st[i]={label:r[ix("expression_label")],monk:r[ix("monk_tone")],tech:r[ix("technical_flag")],conf:r[ix("confidence")],note:r[ix("note")]}});
+ return st.filter(done).length}
+$("resume").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const n=applyResume(r.result);render();msg(`Resumed: ${n} of ${N} completed.`,"ok")}catch(err){msg("Not loaded. "+err.message,"err")}e.target.value=""};r.readAsText(f)};
+$("export").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buildCSV()],{type:"text/csv"}));a.download=`labels_${ANN}_${BATCH}.csv`;document.body.appendChild(a);a.click();a.remove();
+ const n=st.filter(done).length;msg(`Exported labels_${ANN}_${BATCH}.csv (${n} of ${N} completed${n<N?", unfinished cases are blank":""}).`,"ok")};
+render();
+</script></body></html>

@@ -22,9 +22,9 @@ Both statements are treated here as **author-provided research intent**, distinc
 
 Based on the author's stated intent and the repository's actual evidence (Sections 3–4), the research problem can be described, in concise academic form, as:
 
-> Off-the-shelf facial expression recognition models are typically trained and validated on datasets that underrepresent dark-skinned faces. This repository's dataset-generation pipeline produced a labeled facial-expression dataset from a documentary video ("Pesta Babi") depicting a dark-skinned Papuan population, and an initial evaluation of an off-the-shelf FER model (HSEmotion) against manually-verified ground truth on this dataset shows low overall accuracy (22.5%) and a specific, recurring failure mode: faces are frequently misclassified as "Angry," most often when the true expression is "Neutral" (18 of 40 false-Angry cases). This raises the question of whether — and to what extent — this off-the-shelf model's performance and error pattern is associated with skin-tone characteristics present in this population, and whether the pipeline's face-detection/embedding component (InsightFace, which internally uses an ArcFace-architecture recognition model) combined with a dedicated FER classifier can be evaluated or improved for this population.
+> Off-the-shelf facial expression recognition models are typically trained and validated on datasets that underrepresent dark-skinned faces. This repository's dataset-generation pipeline produced a labeled facial-expression dataset from a single source video ("Pesta Babi") depicting a dark-skinned Papuan population, and an initial evaluation of an off-the-shelf FER model (HSEmotion) against manually-verified ground truth on this dataset shows low overall accuracy (22.5%) and a specific, recurring failure mode: faces are frequently misclassified as "Angry," most often when the true expression is "Neutral" (18 of 40 false-Angry cases). This raises the question of whether — and to what extent — this off-the-shelf model's performance and error pattern is associated with skin-tone characteristics present in this population, and whether the pipeline's face-detection/embedding component (InsightFace, which internally uses an ArcFace-architecture recognition model) combined with a dedicated FER classifier can be evaluated or improved for this population.
 
-This framing deliberately does **not** assert "fairness research" as the primary framing (per the instruction not to default to that), and does **not** assert a demonstrated Papuan-specific or ethnicity-specific effect (Section 4) — it states the observed technical phenomenon (Neutral→Angry misclassification) and the population context (dark-skinned faces, Papua documentary source) as given, separately.
+This framing deliberately does **not** assert "fairness research" as the primary framing (per the instruction not to default to that), and does **not** assert a demonstrated Papuan-specific or ethnicity-specific effect (Section 4) — it states the observed technical phenomenon (Neutral→Angry misclassification) and the population context (dark-skinned faces, research video recorded in Papua) as given, separately.
 
 ---
 
@@ -48,7 +48,7 @@ This framing deliberately does **not** assert "fairness research" as the primary
 ## 4. Existing Evidence
 
 ### Dataset
-- **Source**: `pesta_babi.mp4`, a single documentary video (`config/config.yaml`).
+- **Source**: `pesta_babi.mp4`, a single source video (`config/config.yaml`).
 - **Samples**: 227 face crops with manual ground-truth labels (`data/1408-1010-intermediate/manual_labels_export.csv`). A separate, larger debug/baseline run (`docs/baseline_snapshots/phase0/`) processed a 100-frame subset of the same or a similarly-configured run, yielding the same 227-face-crop count — the manually-labeled set and the pipeline's debug baseline appear to be the same population (same counts, same label distribution pattern), though the repository does not explicitly state this equivalence.
 - **Labeling process**: two-stage — (1) automatic HSEmotion pseudo-labeling during pipeline execution, (2) manual review producing `gt_label` in `manual_labels_export.csv` (227 rows, each with `gt_label`, `model_label`, `confidence`, `notes`, `labeled_at`).
 - **Skin-tone information**: computed only where MediaPipe landmark detection succeeded — **85 of 227 rows (37.4%)**. Within that subset: **Dark = 50, Medium-Dark = 35** (58.8% / 41.2% **of the 85**, not of the full 227). The skin-tone profile of the other 142 rows is unknown, not zero, not assumed to match the 85-row subset.
@@ -121,7 +121,7 @@ None of the following is an official thesis RQ. Each is a candidate framing deri
 - **Risk/limitation**: per the author's explicit instruction, should not be the default/primary framing; also cannot support a *cross-population* fairness claim (e.g., vs. light-skinned faces) since no such comparison group exists in this dataset.
 
 ### Candidate D — Combined
-**RQ wording**: "How does an off-the-shelf FER pipeline perform on a dark-skinned Papuan population sourced from documentary video, what is the dominant error pattern, and is that pattern associated with within-population skin-tone variation?"
+**RQ wording**: "How does an off-the-shelf FER pipeline perform on a dark-skinned Papuan population sourced from one research video, what is the dominant error pattern, and is that pattern associated with within-population skin-tone variation?"
 - **Investigates**: performance (A) + error pattern (B) + within-population association (C, as a secondary/supporting analysis, not the primary framing) — matches the author's stated intent most closely (dark-skinned FER as primary, Neutral→Angry as key motivating observation, skin-tone as supporting, not central, analysis).
 - **Existing evidence supporting it**: all of the above (Sections 3–4) — this is the only candidate for which essentially all currently-collected evidence is directly relevant, none of it needing to be discarded as off-topic.
 - **Missing evidence**: same as A+B+C combined — per-class metrics, statistical validation, ArcFace/HSEmotion reconciliation, ethnicity-metadata gap.
@@ -161,7 +161,7 @@ For the recommended candidate (Section 7):
 
 | Research Question Component | Existing Evidence | Missing Evidence |
 |---|---|---|
-| Target population | 85/227 samples characterized as Dark/Medium-Dark skin tone; video source described by author as Papuan documentary | No ethnicity/identity metadata; 142/227 samples uncharacterized for skin tone |
+| Target population | 85/227 samples characterized as Dark/Medium-Dark skin tone; video source recorded in Papua (as described by the author) | No ethnicity/identity metadata; 142/227 samples uncharacterized for skin tone |
 | Dataset | 227 manually-labeled face crops from `pesta_babi.mp4`, pipeline-validated construction | Population/demographic documentation beyond the author's narrative description |
 | Model | HSEmotion (`enet_b0_8_best_vgaf`) for classification; InsightFace/`buffalo_l` (ArcFace-architecture recognition component included but unused for expression) for detection | Reconciliation of "ArcFace" as stated method vs. actual implementation (Section 5) |
 | Baseline performance | Overall accuracy 0.2247, error rate 0.7753, full confusion matrix | Per-class precision/recall/F1 |

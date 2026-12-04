@@ -1,0 +1,58 @@
+% Daftar Singkatan dan Lambang (Juknis p.11-12). Every entry points to a \label
+% placed at the item's first use in running text (abstract, Chapters I to IV),
+% so each listed item is guaranteed to appear in the thesis and its page number
+% follows the compiled layout.
+\chapter*{DAFTAR SINGKATAN DAN LAMBANG}
+\addcontentsline{toc}{chapter}{DAFTAR SINGKATAN DAN LAMBANG}
+
+\begin{center}
+\textbf{Singkatan}
+
+\vspace{0.5\baselineskip}
+\begin{tabular}{lp{7.5cm}r}
+\toprule
+\textbf{Singkatan} & \textbf{Nama} & \textbf{Halaman} \\
+\midrule
+AFEW & \textit{Acted Facial Expressions in the Wild} & \pageref{abbr:AFEW} \\
+CIELAB & Ruang warna CIE $L^*a^*b^*$ & \pageref{abbr:LAB} \\
+CLAHE & \textit{Contrast Limited Adaptive Histogram Equalization} & \pageref{abbr:CLAHE} \\
+CLIP & \textit{Contrastive Language-Image Pre-training} & \pageref{abbr:CLIP} \\
+CVAT & \textit{Computer Vision Annotation Tool} & \pageref{abbr:CVAT} \\
+DSRM & \textit{Design Science Research Methodology} & \pageref{abbr:DSRM} \\
+FER & \textit{Facial Expression Recognition}, pengenalan ekspresi wajah & \pageref{abbr:FER} \\
+LR & \textit{Logistic Regression}, Regresi Logistik & \pageref{abbr:LR} \\
+NIST & \textit{National Institute of Standards and Technology} & \pageref{abbr:NIST} \\
+ONNX & \textit{Open Neural Network Exchange} & \pageref{abbr:ONNX} \\
+OR & \textit{Odds ratio}, rasio odds & \pageref{abbr:OR} \\
+RQ & \textit{Research Question}, pertanyaan penelitian & \pageref{abbr:RQ} \\
+SCRFD & \textit{Sample and Computation Redistribution for Face Detection} & \pageref{abbr:SCRFD} \\
+SLR & \textit{Systematic Literature Review}, tinjauan pustaka sistematis & \pageref{abbr:SLR} \\
+SK & Selang kepercayaan & \pageref{abbr:SK} \\
+s.d. & Sampai dengan & \pageref{abbr:sd} \\
+\bottomrule
+\end{tabular}
+
+\vspace{1.5\baselineskip}
+\textbf{Lambang}
+
+\vspace{0.5\baselineskip}
+\begin{tabular}{lp{7.5cm}r}
+\toprule
+\textbf{Lambang} & \textbf{Arti} & \textbf{Halaman} \\
+\midrule
+$L^*$ & Kanal kecerahan pada ruang warna CIELAB & \pageref{abbr:LAB} \\
+$s$ & Skor kecerahan potongan wajah, dihitung dari nilai $L^*$ & \pageref{sym:s} \\
+$y_i$, $\hat{y}_i$ & Label manual dan prediksi model untuk potongan $i$ & \pageref{sym:y} \\
+$g$, $n_g$ & Kelompok kecerahan dan jumlah potongan pada kelompok tersebut & \pageref{sym:y} \\
+$\mathbb{1}[\cdot]$ & Fungsi indikator, bernilai 1 bila pernyataan benar & \pageref{eq:acc} \\
+$\mathrm{Acc}_g$ & Akurasi pada kelompok $g$ & \pageref{eq:acc} \\
+$G$ & Kesenjangan akurasi, $\mathrm{Acc}_{\mathrm{Gelap}} - \mathrm{Acc}_{\mathrm{Gelap\text{-}Sedang}}$ & \pageref{eq:gap} \\
+$\Delta$ & Perubahan suatu ukuran akibat intervensi, misalnya $\Delta G$ & \pageref{sym:Delta} \\
+$k$, $P_k$, $R_k$, $F1_k$ & Kelas, presisi, \textit{recall}, dan skor F1 kelas $k$ & \pageref{sym:F1} \\
+$b$, $c$ & Jumlah potongan yang hanya benar pada salah satu dari dua kondisi (uji McNemar) & \pageref{sym:bc} \\
+$p$ & Nilai $p$ uji statistik & \pageref{sym:bc} \\
+$B$ & Jumlah pengambilan ulang \textit{bootstrap} & \pageref{sym:B} \\
+$n$ & Jumlah potongan & \pageref{sym:y} \\
+\bottomrule
+\end{tabular}
+\end{center}

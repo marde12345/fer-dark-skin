@@ -1,0 +1,129 @@
+{
+  "video": "data/raw/videos/kuali-merah-putih.mp4",
+  "fps": 29.97002997002997,
+  "frames": 37911,
+  "sample_fps": 0.5,
+  "rules": {
+    "age_min": 25,
+    "age_min_face_px": 60,
+    "age_min_det_score": 0.5,
+    "blur_gt": 75.0,
+    "min_dim_ge": 60,
+    "frontality_ge": 0.4,
+    "padding": 0.2
+  },
+  "counts": {
+    "frames_considered": 632,
+    "frames_dark_skipped": 36,
+    "frames_near_duplicate_skipped": 0,
+    "frames_scanned": 596,
+    "faces_detected": 3145,
+    "faces_excluded_child_or_age_uncertain": 1502,
+    "adult_faces_eligible": 1643,
+    "adult_fail_size_blur": 858,
+    "adult_fail_frontal_visibility": 232,
+    "adult_pass_all_qc": 553
+  },
+  "adult_qc_pass_rate_of_eligible": 0.3366,
+  "brightness_score_histogram": {
+    "bin_edges": [
+      0,
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90,
+      100,
+      110,
+      120,
+      130,
+      140,
+      150,
+      160,
+      170,
+      180,
+      190,
+      200,
+      210,
+      220,
+      230,
+      240,
+      250
+    ],
+    "counts": [
+      0,
+      2,
+      14,
+      31,
+      54,
+      62,
+      62,
+      57,
+      56,
+      46,
+      58,
+      59,
+      27,
+      6,
+      2,
+      3,
+      10,
+      4,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "brightness_score_quantiles": {
+    "5": 35.3,
+    "25": 55.3,
+    "50": 79.2,
+    "75": 105.1,
+    "95": 128.9
+  },
+  "faces_by_existing_threshold": {
+    "Gelap": 384,
+    "Gelap-Sedang": 152,
+    "Gelap-Terang_or_lighter": 17
+  },
+  "distinct_person_estimate": {
+    "cosine_distance_0.5": {
+      "clusters": 157,
+      "by_group_median_score": {
+        "Gelap": 144,
+        "Gelap-Sedang": 12,
+        "Gelap-Terang_or_lighter": 1
+      },
+      "largest_cluster_faces": 111,
+      "singleton_clusters": 100
+    },
+    "cosine_distance_0.6": {
+      "clusters": 126,
+      "by_group_median_score": {
+        "Gelap": 118,
+        "Gelap-Sedang": 8,
+        "Gelap-Terang_or_lighter": 0
+      },
+      "largest_cluster_faces": 131,
+      "singleton_clusters": 67
+    },
+    "cosine_distance_0.7": {
+      "clusters": 94,
+      "by_group_median_score": {
+        "Gelap": 88,
+        "Gelap-Sedang": 6,
+        "Gelap-Terang_or_lighter": 0
+      },
+      "largest_cluster_faces": 131,
+      "singleton_clusters": 38
+    }
+  }
+}

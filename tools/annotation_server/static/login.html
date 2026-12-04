@@ -1,0 +1,15 @@
+<!doctype html><html lang=id><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Masuk Anotasi</title>
+<style>
+body{font:16px system-ui,sans-serif;max-width:380px;margin:60px auto;padding:0 16px;color:#111;background:#fff}
+label{display:block;margin:12px 0 4px;font-weight:600}input{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #888;border-radius:6px}
+button{margin-top:16px;width:100%;padding:11px;font:inherit;font-weight:600;background:#1B5E3A;color:#fff;border:0;border-radius:6px;cursor:pointer}
+#err{color:#a11;min-height:22px;margin-top:10px}.muted{color:#555;font-size:14px}
+</style></head><body>
+<h2>Anotasi Ekspresi Wajah</h2>
+<p class=muted>Masukkan username (mis. A07) dan PIN 6 digit yang dikirim peneliti kepada Anda.</p>
+<form id=f><label for=u>Username</label><input id=u autocomplete=username autocapitalize=characters required>
+<label for=p>PIN (6 digit)</label><input id=p type=password inputmode=numeric pattern="[0-9]{6}" maxlength=6 autocomplete=current-password required>
+<button>Masuk</button><div id=err></div></form>
+<p class=muted>Lupa PIN atau terkunci? Hubungi Marde lewat WhatsApp <a href="https://wa.me/62XXXXXXXXXX">08xx-xxxx-xxxx</a> atau <a href="mailto:email@contoh.id">email@contoh.id</a>.</p>
+<script src="login.js"></script></body></html>

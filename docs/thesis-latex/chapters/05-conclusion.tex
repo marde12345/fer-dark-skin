@@ -1,49 +1,52 @@
-% Sumber: disusun dari Bab 4 tesis ini (EXP-005 sampai EXP-012); tidak ada klaim baru yang diperkenalkan di sini.
+% Sumber: disusun dari Bab 4 tesis ini. Tidak ada klaim baru yang diperkenalkan di sini.
 \chapter{Kesimpulan}
 \label{chap:conclusion}
 
 \section{Jawaban atas Pertanyaan Penelitian}
 
-\textbf{RQ1.} Pada subset 135 potongan, akurasi HSEmotion adalah 0,483 pada kelompok Gelap dan 0,130 pada kelompok Gelap-Sedang, dengan kesenjangan 0,353 (SK 95\% [0,182; 0,540]). Kesenjangan ini tetap terlihat di dalam kelas Netral dan Senang, dan sebagian besar berasal dari potongan Netral Gelap-Sedang yang diprediksi Marah (12 dari 21). Arah yang sama teramati pada sampel 227 potongan. Ini adalah asosiasi pada satu sampel, bukan bukti bahwa warna kulit menjadi penyebabnya.
+\subsection*{RQ1: Kesenjangan HSEmotion}
+Pada subset 135 potongan dengan pengelompokan penuh, akurasi HSEmotion adalah 0,483 pada kelompok Gelap dan 0,130 pada kelompok Gelap-Sedang, dengan \reviewhighlight{kesenjangan 0,353 (SK 95\% 0,182 sampai 0,540)}. Kesenjangan ini tetap terlihat di dalam kelas Netral dan Senang, dan sebagian besar berasal dari potongan Netral Gelap-Sedang yang diprediksi Marah (12 dari 21). Arah yang sama teramati dengan pengelompokan tervalidasi dan pada 227 potongan, dan kesenjangan tetap terlihat pada subset \textit{frame} yang memuat kedua kelompok (0,467). Pemeriksaan ini tidak menghilangkan semua perancu adegan dan pencahayaan, dan seluruh selang kepercayaan didasarkan pada hanya 16 blok waktu. Temuan ini adalah asosiasi pada satu sampel, bukan bukti bahwa warna kulit menjadi penyebabnya.
 
-\textbf{RQ2.} Konfigurasi CLAHE adaptif yang diuji mengubah kesenjangan dari 0,353 menjadi 0,330 (perubahan $-$0,023; SK 95\% [$-$0,136; 0,073]). Pengaruhnya terhadap kesenjangan tidak dapat disimpulkan dari data ini; hasil ini tidak membuktikan bahwa CLAHE tidak berpengaruh. Kesenjangan tetap besar dengan maupun tanpa CLAHE, dan laju prediksi Marah pada Gelap-Sedang tidak berubah (0,478).
+\subsection*{RQ2: Pengaruh CLAHE}
+Konfigurasi CLAHE yang diuji mengubah kesenjangan dari 0,353 menjadi 0,330, dengan perubahan $-$0,023 (SK 95\% $-$0,136 sampai 0,073). \reviewhighlight{Pengaruh CLAHE terhadap kesenjangan tidak dapat disimpulkan dari data ini}, dan hasil ini juga tidak membuktikan bahwa CLAHE tidak berpengaruh. Kesenjangan tetap besar dengan maupun tanpa CLAHE, dan laju prediksi Marah pada Gelap-Sedang tidak berubah. Berbeda dengan hasil \textit{Melanin-Aware} pada pengenalan identitas \citep{purba2025melanin}, varian penyesuaian kontras yang sama belum terbukti mengurangi kesenjangan pada pengenalan ekspresi.
 
-\textbf{RQ3.} ArcFace + Regresi Logistik memiliki kesenjangan yang lebih kecil (0,123; SK 95\% [$-$0,038; 0,282]) karena akurasinya pada Gelap-Sedang lebih tinggi (0,326 berbanding 0,130), sementara akurasi Gelap-nya tidak lebih baik. Selisih kesenjangan kedua model tidak memuat nol pada pengelompokan 135 potongan (0,229; SK 95\% [0,054; 0,442]) tetapi memuat nol pada pengelompokan 78 potongan (0,188; SK 95\% [$-$0,083; 0,477]), sehingga pengurangan kesenjangan ini bersifat indikatif, belum terbukti. Akurasi keseluruhan kedua model tidak berbeda secara signifikan (McNemar $p = 0,4614$), dan perbandingan ini bersifat retrospektif.
+\subsection*{RQ3: ArcFace dengan LR}
+ArcFace dengan LR memiliki kesenjangan yang lebih kecil, yaitu 0,123 (SK 95\% $-$0,038 sampai 0,282), karena akurasinya pada Gelap-Sedang lebih tinggi (0,326 berbanding 0,130), sementara akurasi Gelap-nya tidak lebih baik. Selisih kesenjangan kedua model tidak memuat nol dengan pengelompokan penuh (0,229, SK 95\% 0,054 sampai 0,442) tetapi memuat nol dengan pengelompokan tervalidasi (0,188, SK 95\% $-$0,083 sampai 0,477), \reviewhighlight{sehingga pengurangan kesenjangan ini bersifat indikatif dan belum terbukti}.
 
-\textbf{Analisis sensitivitas (Protokol B, EXP-012).} Setelah 227 potongan dilabel ulang, 148 potongan diberi label Ambigu karena ciri wajahnya tidak cukup terlihat, sehingga hanya 72 potongan dalam empat kelas yang dapat dipakai. ArcFace + LR yang dilatih ulang mencapai akurasi 0,611 (SK 95\% [0,528; 0,714]) dan F1 makro 0,482, dengan F1 Sedih 0,000. Kesenjangannya ($-$0,187; SK 95\% [$-$0,388; 0,079]) tidak dapat dibedakan dari nol. Angka ini menjawab tugas yang berbeda dari RQ1 sampai RQ3, sehingga kenaikan akurasi tidak menunjukkan perbaikan model dan tidak ada perbaikan keadilan yang dapat dinyatakan. Yang ditunjukkan Protokol B adalah bahwa hasil evaluasi sangat peka terhadap label: prediksi HSEmotion yang sama mencapai akurasi 0,279 terhadap label putaran pertama tetapi 0,162 terhadap label putaran kedua pada 68 potongan yang sama.
+\subsection*{Analisis Sensitivitas}
+Setelah 227 potongan dilabel ulang, 148 potongan diberi label Ambigu karena ciri wajahnya tidak cukup terlihat, dan hanya 72 potongan dalam empat kelas yang dapat dipakai. ArcFace dengan LR yang dilatih ulang mencapai akurasi 0,611 (SK 95\% 0,528 sampai 0,714) dan F1 makro 0,482, dengan F1 Sedih 0,000, dan kesenjangannya tidak dapat dibedakan dari nol. Angka ini menjawab tugas yang berbeda dari RQ1 sampai RQ3, \reviewhighlight{sehingga kenaikan akurasi tidak menunjukkan perbaikan model dan tidak ada perbaikan keadilan yang dapat dinyatakan.}
 
 \section{Ringkasan}
 \label{sec:summary}
 
-Tesis ini mengevaluasi kesenjangan kinerja dua pendekatan pengenalan ekspresi wajah antara dua kelompok kecerahan kulit pada potongan wajah dari satu film dokumenter. Kesenjangan HSEmotion terukur dengan jelas pada sampel ini; satu konfigurasi praproses kontras tidak menghasilkan perubahan yang dapat disimpulkan; dan satu klasifier alternatif menunjukkan kesenjangan yang lebih kecil dengan bukti yang masih indikatif. Analisis sensitivitas dengan label putaran kedua menunjukkan bahwa ketidakpastian label dan kualitas gambar sangat memengaruhi angka-angka ini: sebagian besar potongan tidak dapat dilabel dengan andal, dan akurasi serta kesenjangan berubah besar ketika label berubah. Kedua kelompok sama-sama gelap, sehingga tesis ini tidak menjawab pertanyaan tentang kinerja pada kulit terang dibanding kulit gelap. Hasil ini tidak berlaku umum di luar sampel yang dievaluasi.
+Tesis ini mengevaluasi kesenjangan kinerja dua pendekatan pengenalan ekspresi wajah antara dua kelompok kecerahan kulit pada potongan wajah dari satu rekaman video. Kesenjangan HSEmotion terukur jelas pada sampel ini. Satu konfigurasi praproses kontras tidak menghasilkan perubahan yang dapat disimpulkan, dan satu klasifier alternatif menunjukkan kesenjangan yang lebih kecil dengan bukti yang masih indikatif. Pelabelan ulang memperlihatkan bahwa sebagian besar potongan tidak dapat dilabel dengan andal dan bahwa akurasi serta kesenjangan berubah besar ketika label berubah. Kedua kelompok sama-sama gelap, sehingga tesis ini tidak menjawab pertanyaan tentang kulit terang dibanding kulit gelap.
 
 \section{Kontribusi}
 
-Kontribusi tesis ini adalah: (1) evaluasi kesenjangan antar-kelompok kecerahan yang dapat direproduksi dari artefak tersimpan (EXP-010 dan EXP-011), lengkap dengan selang kepercayaan \textit{bootstrap} berkelompok; (2) dokumentasi bahwa pola kesalahan Netral$\to$Marah HSEmotion terkonsentrasi pada kelompok Gelap-Sedang dan menjelaskan sebagian besar kesenjangannya pada sampel ini; dan (3) pelaporan yang hati-hati atas dua intervensi sederhana, praproses dan penggantian klasifier, yang membedakan hasil yang tidak dapat disimpulkan dan hasil yang masih indikatif dari hasil yang sudah terbukti; dan (4) analisis sensitivitas terhadap pelabelan ulang (EXP-012), dengan titik-fitur wajah sebagai alat bantu visual anotator, yang menunjukkan seberapa besar hasil evaluasi FER pada sampel ini bergantung pada label dan penyaringan kualitas gambar.
+Tesis ini memberikan empat kontribusi. Pertama, evaluasi kesenjangan antar-kelompok kecerahan yang dapat direproduksi dari artefak tersimpan dan dilengkapi SK \textit{bootstrap} berkelompok. Kedua, dokumentasi bahwa kesalahan Netral menjadi Marah pada HSEmotion terkonsentrasi pada kelompok Gelap-Sedang dan menjelaskan sebagian besar kesenjangannya pada sampel ini. Ketiga, penilaian dua intervensi sederhana berdasarkan pengaruhnya terhadap kesenjangan, dengan pembedaan yang tegas antara hasil yang tidak dapat disimpulkan, hasil yang indikatif, dan hasil yang terbukti. Keempat, analisis sensitivitas yang menunjukkan seberapa besar hasil evaluasi FER pada data ini bergantung pada label dan pada penyaringan kualitas gambar.
 
 \section{Keterbatasan}
 
-Keterbatasan dirinci pada Bab~\ref{chap:results} \S\ref{sec:results-limitations}. Yang paling membatasi klaim adalah:
+Keterbatasan dirinci pada Bab~\ref{chap:results} \S\ref{sec:results-limitations}. Yang paling membatasi klaim adalah sebagai berikut.
 \begin{itemize}
-  \item kelompok kecerahan sebagai proksi yang bercampur dengan pencahayaan dan hanya mencakup dua kelompok gelap;
-  \item kelompok Gelap-Sedang yang kecil (46 potongan pada Protokol A, 26 pada Protokol B);
-  \item satu film dokumenter sebagai satu-satunya sumber data;
-  \item satu anotator pada kedua putaran label, tanpa ukuran kesepakatan;
-  \item ketidakpastian label: 148 dari 227 potongan diberi label Ambigu pada putaran kedua, pengecualiannya tidak acak, dan label kedua putaran hanya sama pada 58,8\% potongan yang dibandingkan;
-  \item ketiadaan identitas subjek, sehingga validasi silang dan \textit{bootstrap} atas blok temporal 3-\textit{frame} hanya sebagian mencegah orang yang sama muncul pada data latih dan uji;
-  \item sifat retrospektif RQ2 dan RQ3; dan
-  \item dasar persetujuan serta asal-usul rekaman sumber yang belum terdokumentasi.
+  \item Kelompok kecerahan adalah proksi yang bercampur dengan pencahayaan dan hanya mencakup dua kelompok gelap.
+  \item Kelompok Gelap-Sedang kecil, yaitu 46 potongan pada Protokol A dan 26 pada Protokol B.
+  \item Seluruh data berasal dari satu rekaman video.
+  \item Kedua putaran label dibuat oleh satu anotator tanpa ukuran kesepakatan.
+  \item Pada putaran kedua, 148 dari 227 potongan diberi label Ambigu, pengecualiannya tidak acak, dan label kedua putaran hanya sama pada 58,8\% potongan yang dibandingkan.
+  \item Data tidak memiliki identitas subjek, sehingga blok waktu tiga \textit{frame} hanya sebagian mencegah orang yang sama muncul pada data latih dan uji.
+  \item RQ2 dan RQ3 dianalisis secara retrospektif.
+  \item Skor kecerahan berbobot yang sama membentuk kelompok dan mengatur CLAHE, dan yang diuji hanya satu varian \textit{Melanin-Aware}, bukan versi aslinya.
+  \item \reviewhighlight{Rekaman boleh dipakai dengan syarat dataset tidak dipublikasikan}, sehingga data tidak dapat dibagikan untuk replikasi.
 \end{itemize}
 
 \section{Kerja Lanjutan}
 \label{sec:future-work}
 
-\begin{itemize}
-  \item \textbf{Representasi kelompok.} Menambah potongan Gelap-Sedang serta kelompok yang lebih terang, dengan protokol perekaman dan persetujuan yang jelas, agar kesenjangan dapat diukur lebih presisi dan perbandingan kulit terang dan gelap menjadi mungkin.
-  \item \textbf{Ketidakpastian label.} Mencatat alasan label Ambigu per potongan (resolusi, buram, pose, oklusi) dan menetapkan kriteria kualitas gambar sebelum pelabelan, agar pengaruh penyaringan kualitas dapat diukur secara terpisah dari pengaruh label.
-  \item \textbf{Validitas proksi.} Memeriksa secara manual sebagian kelompok kecerahan untuk menilai seberapa jauh kelompok tersebut dipengaruhi pencahayaan.
-  \item \textbf{Pembagian data sadar-identitas.} Membangun identitas subjek atau jejak wajah agar partisi latih dan uji tidak berbagi orang yang sama.
-  \item \textbf{Uji yang dirancang di muka.} Menguji pendekatan untuk memperkecil kesenjangan, misalnya klasifier berbobot kelompok, dengan kriteria keberhasilan yang ditetapkan sebelum evaluasi.
-  \item \textbf{Privasi dan etika.} Menyelesaikan dasar persetujuan penggunaan rekaman, dan hanya memublikasikan hasil agregat serta ilustrasi wajah yang sudah dianonimkan.
-  \item \textbf{Titik-fitur wajah.} Jalur titik-fitur tetap pekerjaan pendukung: 64 gambar sudah diperiksa manusia dan dipakai sebagai alat bantu visual pada EXP-012, tetapi belum ada model titik-fitur yang terbukti lebih baik daripada \textit{mean-shape} (\S\ref{sec:methodology-landmarks}), dan belum ada eksperimen terkontrol yang menghubungkan titik-fitur dengan kinerja klasifikasi emosi atau kesenjangannya.
-\end{itemize}
+Tujuan jangka panjang penelitian ini adalah \reviewhighlight{satu model FER terpadu yang bekerja andal untuk orang Papua maupun orang Indonesia berkulit terang}. Model tersebut belum dikembangkan. Beberapa langkah perlu dikerjakan sebelum model itu dapat dibangun dan divalidasi.
+
+Langkah pertama adalah data yang mewakili kedua populasi. Data perlu dikumpulkan dengan persetujuan yang jelas dan protokol perekaman yang terdokumentasi, mencakup orang Papua dan orang Indonesia berkulit terang dalam jumlah yang memadai dan dari lebih dari satu rekaman. Tanpa data semacam ini, kesenjangan tidak dapat diukur dengan presisi dan perbandingan kulit terang dan gelap tidak mungkin dilakukan.
+
+Langkah kedua adalah label yang lebih andal. Pelabelan perlu melibatkan lebih dari satu anotator dengan ukuran kesepakatan, mencatat alasan setiap label Ambigu, dan menetapkan kriteria kualitas gambar sebelum pelabelan dimulai. Analisis sensitivitas dalam tesis ini menunjukkan bahwa tanpa langkah ini perubahan label saja dapat menggeser akurasi lebih dari sepuluh poin persentase. Kelompok kecerahan juga perlu diperiksa secara manual pada sebagian potongan untuk menilai seberapa jauh kelompok tersebut dipengaruhi pencahayaan.
+
+Langkah ketiga adalah pembagian data berdasarkan identitas. Identitas subjek atau jejak wajah perlu dibangun agar data latih dan uji tidak berbagi orang yang sama. Setelah itu, pendekatan untuk memperkecil kesenjangan, misalnya klasifier di atas representasi wajah dengan pembobotan kelompok, dapat diuji dengan kriteria keberhasilan yang ditetapkan sebelum evaluasi. Jalur titik-fitur wajah tetap pekerjaan pendukung, karena belum ada model titik-fitur yang lebih baik daripada rerata-bentuk (\S\ref{sec:methodology-landmarks}) dan belum ada eksperimen terkontrol yang menghubungkan titik-fitur dengan kinerja klasifikasi emosi.

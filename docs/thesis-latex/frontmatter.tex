@@ -9,9 +9,11 @@
 % =============================================================
 
 \input{frontmatter/title-page}
+\ifReviewHighlights\input{frontmatter/review-note}\fi % review build only, unnumbered
 
+\clearpage % start the approval page on its own page whatever the title length
 \itbFrontMatter
-\input{frontmatter/pengesahan}              % i
+\input{frontmatter/pengesahan}              % i -- generated page (program name changed 2026-12-01); the signed scan in frontmatter/pengesahan-ttd.tex shows the old program name and waits for re-signing
 % Order from here follows the reference thesis "23524315_Yogi
 % Putra_PT Pos.pdf" (same pembimbing): Pengesahan, Pernyataan
 % Orisinalitas, Pernyataan Penggunaan AI, then Abstrak/Abstract.
@@ -26,8 +28,7 @@
 \input{frontmatter/acknowledgements}   % vii -- Kata Pengantar
 
 \tableofcontents                       % viii -- Daftar Isi
-% Daftar Lampiran omitted: this revision adds no appendices
-% (see FORMAT_COMPLIANCE.md "Appendices" for the rationale).
+\input{frontmatter/daftar-lampiran}  % Daftar Lampiran (Juknis p.7 order)
 \listoffigures                        % ix -- Daftar Gambar
 \listoftables                         % x -- Daftar Tabel
 \input{frontmatter/abbreviations}      % xi -- Daftar Singkatan dan Lambang

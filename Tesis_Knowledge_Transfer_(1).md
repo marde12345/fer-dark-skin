@@ -62,7 +62,7 @@ Per skin-tone false Angry rate:
 
 ### 15.5 Narasi untuk Presentasi ke Dosbing
 
-"Kami telah melakukan tiga eksperimen empiris pada dataset dokumenter Papua (227 face crops, 100% kulit gelap):
+"Kami telah melakukan tiga eksperimen empiris pada dataset dari video sumber penelitian (227 face crops, 100% kulit gelap):
 
 1. **Data Audit**: Model HSEmotion off-the-shelf hanya mencapai 22.5% akurasi dengan fairness gap 29.7 poin antara Dark dan Medium-Dark. False Angry rate mencapai 17.6% — model secara sistematis salah mengklasifikasikan ekspresi sebagai Angry.
 

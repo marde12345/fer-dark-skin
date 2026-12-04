@@ -1,0 +1,2 @@
+Font Awesome Free 6.5.1 (fa-solid-900.ttf), downloaded from cdnjs on 2026-12-04.
+Icons: CC BY 4.0. Font: SIL OFL 1.1. See https://fontawesome.com/license/free

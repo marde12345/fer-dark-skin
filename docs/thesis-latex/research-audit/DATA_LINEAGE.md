@@ -5,7 +5,7 @@ Two independent lineages exist in this repository. They share a source video but
 ## Lineage A — Legacy Dataset (D-LEGACY)
 
 ```
-Source video (Pesta Babi documentary, 1920x1080, ~96 min, 144,084 frames @25fps)
+Source video (Pesta Babi, 1920x1080, ~96 min, 144,084 frames @25fps)
   │
   │  [debug.max_frames=100 — a smoke-test-scale sample, NOT the full video]
   ▼
@@ -70,7 +70,7 @@ Source video (Pesta Babi documentary, 1920x1080, ~96 min, 144,084 frames @25fps)
 
 **Count losses/transformations:**
 - 144,084 frames → 100 sampled frames: explained (debug-mode frame cap).
-- 100 frames → 227 face crops: more crops than frames is expected (multiple faces per frame) and is consistent with multi-subject scenes in a documentary; not independently re-verified by counting detections per frame in this pass.
+- 100 frames → 227 face crops: more crops than frames is expected (multiple faces per frame) and is consistent with multi-subject scenes in the source video; not independently re-verified by counting detections per frame in this pass.
 - 227 → 135: **resolved** (see chain above and `DATA_DISCREPANCIES.md` D-2) — `Ambiguous` exclusion (83), rare-class exclusion (Angry 1 + Disgust 2), and ArcFace alignment-failure exclusion (6, within the eligible subset) account for the full 92-sample reduction. Residual gap: the specific row-level identity of the 6 alignment-loss samples was not independently re-derived from the raw CSV in this pass.
 
 ## Lineage B — Papuan V2 (D-PAPUANV2)

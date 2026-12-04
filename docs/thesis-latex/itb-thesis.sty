@@ -97,6 +97,21 @@
 \RequirePackage{url}
 \sloppy
 \RequirePackage{graphicx}
+\RequirePackage{pdfpages}
+\RequirePackage{algorithm}
+\RequirePackage{algorithmic}
+\floatname{algorithm}{Algoritma}
+\renewcommand{\algorithmicrequire}{\textbf{Masukan:}}
+\renewcommand{\algorithmicreturn}{\textbf{kembalikan}}
+\renewcommand{\algorithmicif}{\textbf{jika}}
+\renewcommand{\algorithmicthen}{\textbf{maka}}
+\renewcommand{\algorithmicelse}{\textbf{selain itu}}
+\renewcommand{\algorithmicelsif}{\algorithmicelse\ \algorithmicif}
+\renewcommand{\algorithmicendif}{\textbf{akhir jika}}
+\renewcommand{\algorithmicfor}{\textbf{untuk}}
+\renewcommand{\algorithmicdo}{\textbf{lakukan}}
+\renewcommand{\algorithmicendfor}{\textbf{akhir untuk}}
+\renewcommand{\algorithmicto}{\textbf{sampai}} % signed approval-page scan (frontmatter/pengesahan-ttd.tex)
 \RequirePackage{caption}
 \RequirePackage{subcaption} % for compound figures with (a)/(b)/(c) sub-parts,
                             % matching the Juknis's own "Gambar III.1 (a) ... (b) ... (c)" example
@@ -236,5 +251,39 @@
 % Moved here from main.tex so config.tex can rely on it being
 % defined as soon as \usepackage{itb-thesis} loads. -------------
 \newcommand{\TODO}[1]{\textbf{\textcolor{red}{[TODO: #1]}}}
+
+% --- Appendices (Juknis p.14-18): one divider page reading only
+% "LAMPIRAN", then lettered appendices ("Lampiran A", "Lampiran B")
+% whose figures and tables are numbered A.1, A.2, ... Arabic page
+% numbering continues from the main body. -------------------------
+\newcommand{\itbAppendices}{%
+  \clearpage
+  \vspace*{\fill}
+  \begin{center}\bfseries\fontsize{14}{16}\selectfont LAMPIRAN\end{center}
+  \vspace*{\fill}
+  \addcontentsline{toc}{chapter}{Lampiran}%
+  \clearpage
+  \appendix
+  \renewcommand{\thechapter}{\Alph{chapter}}%
+  \titleformat{\chapter}[display]
+    {\centering\bfseries\fontsize{14}{16}\selectfont}
+    {Lampiran \thechapter}
+    {4pt}
+    {}%
+}
+
+% --- Supervisor-review highlighting ---------------------------
+% Review aid only, not final publication styling. Switched on or
+% off with ONE line in config.tex (\ReviewHighlightstrue /
+% \ReviewHighlightsfalse). When off, \reviewhighlight prints its
+% text unchanged, \needsconfirmation prints nothing, and the
+% review-note page is omitted.
+\newif\ifReviewHighlights
+\definecolor{reviewhlc}{rgb}{0.00,0.30,0.60}
+\definecolor{reviewconfc}{rgb}{0.70,0.25,0.00}
+\newcommand{\reviewhighlight}[1]{%
+  \ifReviewHighlights\textcolor{reviewhlc}{#1}\else#1\fi}
+\newcommand{\needsconfirmation}[1]{%
+  \ifReviewHighlights\textcolor{reviewconfc}{\textbf{[Perlu konfirmasi: #1]}}\fi}
 
 \endinput

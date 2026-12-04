@@ -1,0 +1,97 @@
+{
+  "sample_rows": 60,
+  "guard_passed": 60,
+  "guard_failures": {
+    "frame_not_read": 0,
+    "face_index_out_of_range": 0,
+    "not_eligible_adult": 0,
+    "fails_qc": 0,
+    "skin_mask_failed": 0,
+    "exposure_not_ok": 0,
+    "chroma_invalid": 0
+  },
+  "guard_note": "passing the guard is necessary for the stored index to be the same face; identity cannot be proven",
+  "rated_A": 59,
+  "rated_B": 57,
+  "rated_both": 57,
+  "weighted_kappa_A_B_quadratic": 0.932,
+  "exact_agreement": 0.649,
+  "within_one_step": 0.912,
+  "spearman_mean_MST_vs_a": -0.555,
+  "spearman_mean_MST_vs_a_ci95": [
+    -0.745,
+    -0.314
+  ],
+  "spearman_mean_MST_vs_L": -0.524,
+  "spearman_mean_MST_vs_L_ci95": [
+    -0.725,
+    -0.284
+  ],
+  "spearman_mean_MST_vs_ITA": -0.531,
+  "spearman_mean_MST_vs_ITA_ci95": [
+    -0.743,
+    -0.275
+  ],
+  "weighted_kappa_ci95": [
+    0.884,
+    0.963
+  ],
+  "reviewer_mean_MST_by_ITA_band": {
+    "above_28": {
+      "n_paired": 14,
+      "mean_reviewer_MST": 4.04,
+      "mean_ci95": [
+        3.18,
+        4.93
+      ],
+      "median": 4.0,
+      "min": 2.0,
+      "max": 8.0,
+      "share_MST_le_4": 0.64
+    },
+    "tan_10_28": {
+      "n_paired": 15,
+      "mean_reviewer_MST": 4.1,
+      "mean_ci95": [
+        3.43,
+        4.8
+      ],
+      "median": 4.0,
+      "min": 2.0,
+      "max": 7.0,
+      "share_MST_le_4": 0.67
+    },
+    "brown_-30_10": {
+      "n_paired": 14,
+      "mean_reviewer_MST": 5.07,
+      "mean_ci95": [
+        4.39,
+        5.75
+      ],
+      "median": 5.0,
+      "min": 3.0,
+      "max": 7.5,
+      "share_MST_le_4": 0.29
+    },
+    "dark_le_-30": {
+      "n_paired": 14,
+      "mean_reviewer_MST": 7.25,
+      "mean_ci95": [
+        6.11,
+        8.25
+      ],
+      "median": 8.0,
+      "min": 3.0,
+      "max": 10.0,
+      "share_MST_le_4": 0.14
+    }
+  },
+  "difference_mean_MST_above_28_minus_lower": {
+    "value": -1.41,
+    "ci95": [
+      -2.46,
+      -0.3
+    ]
+  },
+  "ci_method": "percentile bootstrap over paired faces, 2000 resamples, seed 42; faces are resampled as independent units although some may be the same person; the sample over-represents ITA > 28 by design"
+}

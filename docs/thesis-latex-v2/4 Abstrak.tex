@@ -1,0 +1,71 @@
+% ABSTRAK page — Juknis p.3: heading, title repeated, "Oleh /
+% Nama / NIM / Program Studi", then body (500-800 words, Times
+% New Roman 12, not bold), keywords (max. 7) separated by two
+% blank lines from the body.
+\chapter*{ABSTRAK}
+\addcontentsline{toc}{chapter}{ABSTRAK}
+
+% Metadata from config.tex — edit that file, not this one.
+\begin{center}
+{\bfseries\fontsize{14}{14}\selectfont \ThesisTitleID}
+
+\vspace{1\baselineskip}
+Oleh\\
+\textbf{\ThesisAuthor}\\
+NIM: \ThesisNIM\\
+(\ThesisProgramID)
+\end{center}
+
+\vspace{1\baselineskip}
+
+Model pengenalan ekspresi wajah (\textit{Facial Expression Recognition}, FER\label{abbr:FER}) umumnya dilatih pada dataset acuan yang hanya memuat sedikit wajah berkulit gelap. Tinjauan pustaka sistematis penulis menemukan bahwa wajah berkulit gelap hanya mencakup sekitar 2\% dari dataset seperti AffectNet dan bahwa populasi berkulit gelap dari Asia Tenggara belum pernah dievaluasi. Akibatnya, model FER terlatih dapat bekerja lebih buruk dan membuat kesalahan yang merugikan pada wajah berkulit gelap, misalnya membaca wajah netral sebagai marah.
+
+Tesis ini menangani dua masalah pada video tak terkendali dari acara masyarakat di Papua. Masalah pertama adalah belum adanya model FER yang disesuaikan untuk wajah berkulit gelap. Masalah kedua adalah belum adanya cara yang andal untuk mengukur keadilan model pada data tanpa label demografis, dengan label yang sulit disepakati dan orang yang sama muncul berulang kali. Penggunaan rekaman diizinkan dengan syarat dataset tidak dipublikasikan.
+
+Penelitian dijalankan dalam tiga iterasi \textit{Design Science Research Methodology}. Artefak utamanya adalah model inklusif yang adaptif terhadap kecerahan kulit, yaitu CLAHE\label{abbr:CLAHE} dinamis yang kekuatannya mengikuti kecerahan setiap wajah, lalu Regresi Logistik di atas representasi wajah yang dibekukan. Iterasi pertama dan kedua menguji representasi identitas ArcFace. Iterasi ketiga menghasilkan model inklusif-ekspresi, yang memakai fitur ekspresi HSEmotion dan mengadaptasi kepala klasifikasi HSEmotion ke data Papua dengan regularisasi yang menariknya ke bobot asli. Untuk evaluasi, dikembangkan alat anotasi daring yang dipakai enam anotator pada 670 potongan wajah dari dua rekaman, menghasilkan label mayoritas pada 358 potongan. Kelompok kecerahan Gelap, Gelap-Sedang, dan Gelap-Terang diperiksa terhadap penilaian warna kulit skala Monk. Validasi silang memisahkan orang yang sama, dan selang kepercayaan (SK) 95\% dihitung dengan \textit{bootstrap} atas 73 jendela waktu.
+
+Model terlatih HSEmotion mencapai akurasi 0,384 pada kelompok Gelap, 0,456 pada Gelap-Sedang, dan 0,500 pada Gelap-Terang, dan membaca Marah secara keliru pada 24,4\% potongan bukan Marah. Model inklusif-ArcFace gagal, dengan akurasi 0,335, karena representasi identitas tidak merekam ekspresi. Model inklusif-ekspresi menaikkan akurasi keseluruhan dari 0,439 menjadi 0,567 dibanding HSEmotion tujuh kelas (selisih 0,128, SK 95\% 0,067 sampai 0,187, $p < 0{,}001$), menaikkan akurasi kelompok terburuk, yaitu Gelap, dari 0,389 menjadi 0,508, dan menurunkan salah dibaca Marah menjadi 7,7\%. Kenaikan ini bertahan ketika model dilatih pada satu rekaman dan diuji pada rekaman lain. Kesenjangan antar-kelompok tidak mengecil ($-$0,123, SK 95\% $-$0,245 sampai 0,003), karena semua kelompok membaik bersama, dan pengenalan Marah yang sebenarnya turun dari 23 menjadi 9 dari 34 potongan.
+
+Model inklusif-ekspresi membuat pengenalan ekspresi lebih andal bagi wajah berkulit gelap pada data ini, tetapi belum membuat kelompok-kelompok gelap lebih setara satu sama lain. Model ini juga dipasang pada sistem demonstrasi pembacaan ekspresi secara langsung. Hasilnya terbatas pada dua rekaman dengan tiga kelompok yang semuanya berkulit gelap, dan model perlu diuji ulang pada data baru.
+
+Kontribusi tesis ini terdiri atas tiga artefak dan satu temuan. Artefak pertama adalah model inklusif-ekspresi yang lebih akurat daripada HSEmotion pada semua kelompok kecerahan. Artefak kedua adalah alat anotasi daring beserta prosedur evaluasi keadilan untuk data tanpa label demografis. Artefak ketiga adalah sistem demonstrasi yang menjalankan model tersebut secara langsung. Temuannya adalah bahwa kesimpulan keadilan pada data semacam ini dapat berbalik ketika data, label, dan validasi diperbaiki, seperti terlihat dari kesenjangan 0,386 pada iterasi pertama yang tidak bertahan pada iterasi kedua.
+
+\vspace{2\baselineskip}
+Kata kunci: pengenalan ekspresi wajah, model inklusif, evaluasi keadilan, video tak terkendali, kecerahan kulit, CLAHE dinamis, HSEmotion.
+
+\cleardoublepage
+% ABSTRACT page — Juknis p.3: heading, title repeated (italic),
+% "By / Name / NIM / Program", then body (italic, not bold, 12pt),
+% keywords (max. 7) separated by two blank lines from the body.
+\chapter*{\textit{ABSTRACT}}
+\addcontentsline{toc}{chapter}{\textit{ABSTRACT}}
+
+% Metadata from config.tex — edit that file, not this one.
+\begin{center}
+{\bfseries\itshape\fontsize{14}{14}\selectfont \ThesisTitleEN}
+
+\vspace{1\baselineskip}
+\textit{By}\\
+\textbf{\ThesisAuthor}\\
+NIM: \ThesisNIM\\
+\textit{(\ThesisProgramEN)}
+\end{center}
+
+\vspace{1\baselineskip}
+
+\itshape
+Facial Expression Recognition (FER) models are usually trained on benchmark datasets that contain few dark-skinned faces. The author's systematic literature review found that dark-skinned faces make up about 2\% of datasets such as AffectNet and that dark-skinned populations of Southeast Asia have never been evaluated. Pretrained FER models can therefore perform worse on dark-skinned faces and make harmful errors, such as reading a neutral face as angry.
+
+This thesis addresses two problems in uncontrolled video of community events in Papua. The first is that no FER model has been adapted to dark-skinned faces. The second is that there is no reliable way to measure the fairness of a model on data without demographic labels, where labels are hard to agree on and the same people appear repeatedly. Use of the recordings is permitted on the condition that the dataset is not published.
+
+The research follows three iterations of the Design Science Research Methodology. The main artefact is an inclusive, skin-brightness-adaptive model: dynamic CLAHE whose strength follows the brightness of each face, followed by logistic regression on a frozen face representation. Iterations 1 and 2 test ArcFace identity embeddings. Iteration 3 produces the inclusive expression model, which uses HSEmotion expression features and adapts HSEmotion's own classifier head to the Papuan data with a penalty that pulls it towards the original weights. For evaluation, an online annotation tool was built and used by six annotators on 670 face crops from two recordings, giving majority labels on 358 crops. The Dark, Medium-Dark and Medium-Light brightness groups are checked against Monk skin-tone ratings. Cross-validation keeps the same person out of both training and test folds, and 95\% confidence intervals (CI) come from a bootstrap over 73 time windows.
+
+Pretrained HSEmotion reaches an accuracy of 0.384 in the Dark group, 0.456 in Medium-Dark and 0.500 in Medium-Light, and wrongly reads Angry on 24.4\% of non-Angry crops. The inclusive ArcFace model fails, with an accuracy of 0.335, because an identity representation does not capture expression. The inclusive expression model raises overall accuracy from 0.439 to 0.567 compared with seven-class HSEmotion (difference 0.128, 95\% CI 0.067 to 0.187, $p < 0.001$), raises accuracy in the worst group, Dark, from 0.389 to 0.508, and lowers wrong Angry readings to 7.7\%. The gain holds when the model is trained on one recording and tested on the other. The gap between groups does not shrink ($-$0.123, 95\% CI $-$0.245 to 0.003), because all groups improve together, and recognition of true Angry faces falls from 23 to 9 of 34 crops.
+
+The inclusive expression model makes expression recognition more reliable for dark-skinned faces in this data, but does not make the dark-skinned groups more equal to each other. The model is also deployed in a live expression-reading demonstration. The results are limited to two recordings with three groups that are all dark-skinned, and the model needs to be retested on new data.
+
+The contributions are three artefacts and one finding. The first artefact is the inclusive expression model, which is more accurate than HSEmotion in every brightness group. The second is the online annotation tool with a fairness evaluation procedure for data without demographic labels. The third is a demonstration system that runs the model live. The finding is that fairness conclusions on such data can reverse when the data, labels and validation are repaired, as shown by the gap of 0.386 in iteration 1 that did not hold in iteration 2.
+
+\vspace{2\baselineskip}
+\upshape
+Keywords: facial expression recognition, inclusive model, fairness evaluation, uncontrolled video, skin brightness, dynamic CLAHE, HSEmotion.

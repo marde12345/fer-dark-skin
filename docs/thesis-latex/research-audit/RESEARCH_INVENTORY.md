@@ -8,7 +8,7 @@ Canonical list of datasets, code modules, experiments, and annotation artifacts 
 
 - **Version/name:** unversioned; referred to as the "legacy" or "original" dataset to distinguish it from Papuan V2.
 - **Physical location:** `data/1408-1010-intermediate/` and related intermediate paths (not committed — see `.gitignore`, Stage 0 of `RESEARCH_TIMELINE.md`); summary statistics survive in `reports/audit_summary_metrics.csv`, `reports/audit_per_skin_tone_accuracy.csv`.
-- **Source/parent:** a single documentary film ("Pesta Babi," a Papuan pig-feast ceremony), 1920×1080, ~96 minutes, 144,084 frames at 25 fps (per `docs/EXPERIMENT.md` EXP-000).
+- **Source/parent:** a single source video ("Pesta Babi," a Papuan pig-feast ceremony), 1920×1080, ~96 minutes, 144,084 frames at 25 fps (per `docs/EXPERIMENT.md` EXP-000).
 - **Generation process:** debug-scale pipeline run (`debug.max_frames=100`) → frame extraction → InsightFace SCRFD face detection/cropping → 227 face crops → HSEmotion pseudo-labels (baseline) → manual human labels for all 227 (`manual_labels_export.csv`).
 - **Sample count:** 227 face crops, manually labeled. Each record is one face crop from one sampled video frame — **not** independently verified to represent 227 distinct subjects (see `DATA_DICTIONARY.md`).
 - **Label schema:** 7-class human taxonomy (Neutral 80, Ambiguous 83, Happy 34, Sad 12, Disgust 2, Fear 7, Surprise 8, Angry 1); HSEmotion's own 7-emotion pseudo-label vocabulary (Anger, Disgust, Fear, Happiness, Neutral, Sadness, Surprise) used separately for the pretrained baseline.

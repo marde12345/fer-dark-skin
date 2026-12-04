@@ -1,0 +1,604 @@
+% Sumber: reports/fairness_135/fairness_summary.json (RQ1, RQ3, EXP-010),
+% reports/clahe_fairness_135/clahe_fairness_summary.json (RQ2, EXP-011),
+% reports/arcface_evaluation/{comparison_metrics,statistical_tests}.csv (EXP-007),
+% reports/arcface_error_analysis/neutral_error_analysis.csv (EXP-008),
+% reports/audit_summary_metrics.csv (EXP-005), reports/preprocessing_experiment_summary.csv (EXP-006),
+% experiments/EXP-012-relabel/results/{metrics.json,per_class_metrics.csv,confusion_matrix.csv,round2_dataset.csv}.
+% Gambar dibuat oleh docs/figures/manuscript/make_manuscript_figures.py dari berkas di atas.
+% Iterasi 1 RGB: reports/rgb_rerun_135/{results.json,predictions_rgb_135.csv}.
+% Kondisi keempat: reports/clahe_arcface_135/results.json dan
+% collected_2026-12-03_2350/model_eval_clahe_arcface/results.json.
+% Iterasi 2: data/expansion_annotation_720_2026-12-03/collected_2026-12-03_2350/{analysis_2026-12-03.md,
+% analysis_tables.json,model_eval/results.json,model_eval_rgb/{results.json,extra_metrics.json}}.
+\chapter{HASIL DAN PEMBAHASAN}
+\label{chap:results}
+
+Bab ini mengikuti tiga iterasi DSRM (Bab~\ref{chap:methodology} \S\ref{sec:design}). Bagian pertama melaporkan hasil iterasi pertama seperti saat iterasi itu dijalankan, yaitu pada 135 potongan dengan label dari satu anotator. Bagian berikutnya melaporkan hitung ulang iterasi pertama dengan masukan RGB, lalu hasil iterasi kedua pada 358 potongan dengan label mayoritas dari enam anotator, lalu hasil iterasi ketiga dengan model inklusif-ekspresi pada data yang sama, dan terakhir perbandingan ketiga iterasi. Jawaban atas RQ1 didasarkan pada iterasi kedua, jawaban atas RQ2 pada iterasi kedua dan ketiga, sedangkan jawaban atas RQ3 didasarkan pada iterasi ketiga. Setiap bagian memuat temuan yang dikutip langsung dari keluaran eksperimen yang tersimpan, interpretasi tentang apa yang dapat dan tidak dapat dibaca dari temuan tersebut, dan keterbatasannya.
+
+Angka HSEmotion pada \S\ref{sec:results-setup} sampai \S\ref{sec:scene-sensitivity} berasal dari jalan asli iterasi pertama, yang memberi HSEmotion masukan BGR. Angka-angka ini dipertahankan sebagai catatan iterasi tersebut. Hitung ulangnya dengan masukan RGB dilaporkan pada \S\ref{sec:it1-rgb}, dan kesimpulannya tidak berubah.
+
+\section{Iterasi 1: Populasi Evaluasi}
+\label{sec:results-setup}
+
+Subset 135 potongan terdiri atas Netral 76, Senang 32, Sedih 12, Terkejut 8, dan Takut 7. Subset ini dipilih sebagai populasi utama karena hanya pada subset inilah kedua klasifier dievaluasi pada potongan yang sama. Kelompok Gelap berisi Netral 55, Senang 18, Terkejut 6, Takut 5, dan Sedih 5. Kelompok Gelap-Sedang berisi Netral 21, Senang 14, Sedih 7, Terkejut 2, dan Takut 2. Tidak ada potongan Gelap-Terang atau Terang pada subset ini, sehingga seluruh analisis dalam bab ini membandingkan dua kelompok yang sama-sama gelap.
+
+\section{Iterasi 1, RQ1: Kesenjangan Kinerja HSEmotion}
+\label{sec:rq1-results}
+
+\subsection*{Temuan}
+
+Pada subset 135 potongan, HSEmotion mencapai akurasi 0,363 (SK 95\% 0,269 sampai 0,467) dan F1 makro 0,249. Tabel~\ref{tab:rq1-groups} merinci kinerja per kelompok.
+
+\begin{table}[htbp]
+\centering
+\caption{Kinerja HSEmotion per kelompok pada iterasi pertama.}
+\label{tab:rq1-groups}
+\begin{tabular}{lrrr}
+\toprule
+Kelompok & $n$ & Akurasi & F1 makro$^{a}$ \\
+\midrule
+Gelap & 89 & 0,483 & 0,278 \\
+Gelap-Sedang & 46 & 0,130 & 0,118 \\
+\midrule
+Kesenjangan $G$ & & 0,353 (0,182 s.d.\label{abbr:sd} 0,540) & \\
+Akurasi kelompok terburuk & & 0,130 (0,029 s.d. 0,250) & \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize $^{a}$Dirata-ratakan atas kelas yang ada pada kelompok tersebut.}
+
+\vspace{2pt}
+{\footnotesize Kinerja HSEmotion per kelompok kecerahan pada subset 135 potongan dengan pengelompokan penuh. SK 95\% dari \textit{bootstrap} berkelompok.}
+\end{table}
+
+\reviewhighlight{Akurasi HSEmotion pada potongan Gelap-Sedang sekitar 35 poin persentase lebih rendah daripada pada potongan Gelap, dan SK kesenjangannya tidak memuat nol.} Dengan pengelompokan tervalidasi (Gelap 46, Gelap-Sedang 32), kesenjangannya 0,332 (SK 95\% 0,135 sampai 0,514), dan uji eksak Fisher pada potongan benar dan salah menghasilkan OR 5,88 dengan $p = 0{,}0027$.
+
+Kesenjangan ini juga terlihat di dalam kelas yang sama. \textit{Recall} Netral HSEmotion adalah 0,691 pada Gelap ($n = 55$) dan 0,190 pada Gelap-Sedang ($n = 21$). \textit{Recall} Senang adalah 0,167 ($n = 18$) dan 0,071 ($n = 14$). Kesalahan yang paling menonjol adalah potongan Netral yang diprediksi Marah, yaitu 12 dari 21 potongan Netral Gelap-Sedang dan 6 dari 55 potongan Netral Gelap. Secara keseluruhan, HSEmotion memprediksi Marah untuk 47,8\% potongan Gelap-Sedang dan 16,9\% potongan Gelap. Tabel~\ref{tab:recall-kelas} merangkum \textit{recall} di dalam kelas untuk ketiga kondisi model sekaligus, sehingga RQ1, RQ2, dan RQ3 dapat dibandingkan pada potongan yang sama.
+
+\begin{table}[htbp]
+\centering
+\caption{Recall kelas Netral dan Senang per kelompok.}
+\label{tab:recall-kelas}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrr}
+\toprule
+Kelas & Kelompok & $n$ & HSEmotion & CLAHE & ArcFace + LR & Ke Marah (asli, CLAHE) \\
+\midrule
+Netral & Gelap & 55 & 0,691 & 0,673 & 0,491 & 6, 6 \\
+Netral & Gelap-Sedang & 21 & 0,190 & 0,143 & 0,286 & 12, 11 \\
+Senang & Gelap & 18 & 0,167 & 0,056 & 0,611 & 4, 6 \\
+Senang & Gelap-Sedang & 14 & 0,071 & 0,071 & 0,429 & 4, 5 \\
+\bottomrule
+\end{tabular}}
+
+\vspace{2pt}
+{\footnotesize \textit{Recall} di dalam kelas Netral dan Senang menurut kelompok untuk tiga kondisi model, serta jumlah potongan yang diprediksi Marah oleh HSEmotion, pada subset 135 potongan dengan pengelompokan penuh. Kelas lain terlalu kecil pada kelompok Gelap-Sedang.}
+\end{table}
+
+Pada 227 potongan, akurasi HSEmotion adalah 22,47\% dan 18 potongan Netral diprediksi Marah, yaitu jumlah yang sama dengan pada subset 135 potongan. Dengan pengelompokan yang mencakup seluruh 227 potongan, akurasi Gelap adalah 27,67\% ($n = 159$) dan Gelap-Sedang 10,77\% ($n = 65$). Angka 44,0\% dan 14,3\% yang pernah dilaporkan pada evaluasi awal dihitung hanya pada 85 potongan yang memiliki fitur titik-fitur. Perbedaan kedua pasang angka ini berasal dari perbedaan populasi, bukan kesalahan hitung, dan sudah dikonfirmasi dengan perhitungan ulang dari data mentah. Matriks kebingungan HSEmotion pada 227 potongan dan sebaran probabilitas prediksinya ditampilkan pada Lampiran~\ref{app:gambar}. Matriks tersebut menunjukkan bahwa sebagian besar potongan Ambigu diprediksi Takut atau Netral, dan sebaran probabilitas menunjukkan bahwa prediksi yang salah tidak selalu disertai probabilitas yang rendah, sehingga probabilitas model tidak dapat dipakai untuk menyaring kesalahan pada data ini.
+
+\subsection*{Interpretasi}
+
+Karena kesenjangan tetap ada di dalam kelas Netral dan Senang, perbedaan komposisi ekspresi antar-kelompok tidak cukup untuk menjelaskannya. Pola utama di balik kesenjangan adalah wajah Netral pada kelompok Gelap-Sedang yang dibaca sebagai Marah. Lebih dari separuh potongan Netral Gelap-Sedang mengalami kesalahan ini. Temuan ini adalah asosiasi pada satu sampel dan tidak menunjukkan bahwa warna kulit menyebabkan kesenjangan. Kelompok kecerahan dihitung dari piksel dan bercampur dengan pencahayaan, sudut kamera, dan adegan asal tiap potongan, dan rancangan ini tidak memisahkan faktor-faktor tersebut.
+
+\subsection*{Keterbatasan}
+
+Kelompok Gelap-Sedang hanya berisi 46 potongan, dengan masing-masing dua potongan Takut dan Terkejut, sehingga \textit{recall} per kelas hanya bermakna untuk Netral dan Senang. SK kesenjangan yang lebar (0,182 sampai 0,540) menunjukkan bahwa besarnya kesenjangan belum terukur dengan presisi tinggi, meskipun arahnya konsisten pada kedua pengelompokan.
+
+\section{Iterasi 1, RQ2: Komponen CLAHE Dinamis}
+\label{sec:rq2-results}
+
+\subsection*{Temuan}
+
+Konfigurasi CLAHE yang diuji (Bab~\ref{chap:methodology} \S\ref{sec:clahe-config}) mengubah 32 dari 135 prediksi HSEmotion. Tabel~\ref{tab:rq2-clahe} membandingkan kedua kondisi pada subset 135 potongan, memakai prediksi yang sudah tersimpan tanpa inferensi ulang.
+
+\begin{table}[htbp]
+\centering
+\caption{HSEmotion sebelum dan sesudah CLAHE pada iterasi pertama.}
+\label{tab:rq2-clahe}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Metrik & Asli & CLAHE & Perubahan \\
+\midrule
+Akurasi & 0,363 & 0,326 & $-$0,037 ($-$0,109 s.d. 0,020) \\
+F1 makro & 0,249 & 0,199 & $-$0,050$^{a}$ \\
+Akurasi Gelap ($n = 89$) & 0,483 & 0,438 & $-$0,045 ($-$0,143 s.d. 0,028) \\
+Akurasi Gelap-Sedang ($n = 46$) & 0,130 & 0,109 & $-$0,022 ($-$0,098 s.d. 0,061) \\
+Kesenjangan $G$ & 0,353 & 0,330 & $-$0,023 ($-$0,136 s.d. 0,073) \\
+Laju prediksi Marah, Gelap-Sedang & 0,478 & 0,478 & 0 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize $^{a}$Tanpa SK.}
+
+\vspace{2pt}
+{\footnotesize HSEmotion pada potongan asli dan potongan CLAHE, subset 135 potongan dengan pengelompokan penuh. Kolom terakhir adalah perubahan CLAHE dikurangi asli dengan SK 95\%.}
+\end{table}
+
+SK kesenjangan adalah 0,182 sampai 0,540 untuk potongan asli dan 0,217 sampai 0,447 untuk potongan CLAHE. Uji McNemar, yang membandingkan potongan yang hanya benar pada kondisi asli dengan potongan yang hanya benar pada CLAHE, menghasilkan 11 berbanding 6 ($p = 0{,}332$) untuk seluruh potongan, 9 berbanding 5 ($p = 0{,}424$) untuk Gelap, dan 2 berbanding 1 ($p = 1{,}000$) untuk Gelap-Sedang. Dengan pengelompokan tervalidasi, kesenjangan berubah dari 0,332 menjadi 0,319, dengan perubahan $-$0,012 (SK 95\% $-$0,098 sampai 0,102). Jumlah potongan Netral Gelap-Sedang yang diprediksi Marah berubah dari 12 menjadi 11 dari 21. Pada 227 potongan, uji CLAHE awal mencatat hasil deskriptif yang searah, tanpa SK dan tanpa uji signifikansi (Tabel~\ref{tab:clahe-227}). CLAHE mengubah label prediksi pada 25,6\% potongan, tetapi laju prediksi Marah yang salah pada kelompok Gelap-Sedang tetap 35,4\%.
+
+\begin{table}[htbp]
+\centering
+\caption{Uji CLAHE awal pada 227 potongan.}
+\label{tab:clahe-227}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{Akurasi} & \multicolumn{2}{c}{Laju Marah salah} \\
+Kelompok & Asli & CLAHE & Asli & CLAHE \\
+\midrule
+Semua ($n = 227$) & 0,225 & 0,198 & 0,176 & 0,181 \\
+Gelap ($n = 159$) & 0,277 & 0,252 & 0,107 & 0,113 \\
+Gelap-Sedang ($n = 65$) & 0,108 & 0,077 & 0,354 & 0,354 \\
+Gelap-Terang ($n = 3$) & 0,000 & 0,000 & 0,000 & 0,000 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize Hasil deskriptif uji CLAHE awal pada 227 potongan dengan label putaran pertama, termasuk potongan Ambigu dan kelas jarang. Laju Marah salah adalah proporsi potongan yang diprediksi Marah padahal labelnya bukan Marah.}
+\end{table} Gambar~\ref{fig:clahe-perubahan} menampilkan perubahan pada subset 135 potongan beserta SK-nya.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/naskah/fig_clahe_change}
+\caption{Perubahan akibat CLAHE pada iterasi pertama.}
+\label{fig:clahe-perubahan}
+\end{figure}
+
+\subsection*{Interpretasi}
+
+\reviewhighlight{Pengaruh CLAHE terhadap kesenjangan tidak dapat disimpulkan dari data ini.} Perubahan kesenjangan sebesar $-$0,023 kecil dibanding lebar SK-nya, dan SK tersebut memuat nol pada kedua pengelompokan. Kesenjangan tetap 0,353 tanpa CLAHE dan 0,330 dengan CLAHE. Laju prediksi Marah pada Gelap-Sedang juga tidak berubah, sehingga konfigurasi ini tidak menyentuh pola kesalahan utama yang ditemukan pada RQ1. Arah hasil ini sejalan dengan hasil deskriptif pada 227 potongan. Hasil ini tidak membuktikan bahwa CLAHE tidak berpengaruh. Pada 46 potongan Gelap-Sedang, hasil yang tidak signifikan berarti pengaruhnya tidak terdeteksi.
+
+Hasil ini berbeda dari hasil \textit{Melanin-Aware} pada pengenalan identitas. Di sana, penyesuaian kontras berdasarkan kecerahan berbobot menaikkan akurasi, terutama pada wajah berkulit paling gelap \citep{purba2025melanin,purba2025framework}. Pada pengenalan ekspresi dalam tesis ini, varian penyesuaian yang sama tidak mengubah kesenjangan secara meyakinkan dan tidak mengurangi kesalahan Netral menjadi Marah. Satu penjelasan yang mungkin adalah bahwa pengenalan identitas bergantung pada detail wajah yang terbantu oleh kontras, sedangkan kesalahan ekspresi yang dominan di sini lebih banyak berasal dari perilaku model daripada dari kontras citra. Penjelasan ini belum diuji, dan perbandingan ini juga tidak setara karena tugas, data, metrik, dan konfigurasi CLAHE-nya berbeda.
+
+\subsection*{Keterbatasan}
+
+Yang diuji hanya satu konfigurasi CLAHE dinamis dalam satu kali jalan. Pada kelompok Gelap-Sedang hanya tiga prediksi yang berubah dari salah ke benar atau sebaliknya, sehingga daya uji per kelompok hampir tidak ada. Hasil ini tidak berlaku untuk konfigurasi CLAHE lain atau untuk CLAHE secara umum.
+
+\section{Iterasi 1, RQ2: Komponen ArcFace dengan LR}
+\label{sec:rq3-results}
+
+Perbandingan ini dijalankan sebelum pertanyaan penelitian dirumuskan, sehingga hasilnya dilaporkan sebagai analisis retrospektif (Bab~\ref{chap:introduction} \S\ref{sec:rq}).
+
+\subsection*{Temuan}
+
+\begin{table}[htbp]
+\centering
+\caption{HSEmotion dan ArcFace dengan LR pada iterasi pertama.}
+\label{tab:rq3-comparison}
+\begin{tabular}{lrr}
+\toprule
+Metrik & HSEmotion & ArcFace + LR \\
+\midrule
+Akurasi & 0,363 & 0,407 \\
+SK 95\% akurasi & 0,269 s.d. 0,467 & 0,338 s.d. 0,481 \\
+F1 makro & 0,249 & 0,272 \\
+\midrule
+Akurasi Gelap ($n = 89$) & 0,483 & 0,449 \\
+Akurasi Gelap-Sedang ($n = 46$) & 0,130 & 0,326 \\
+Kesenjangan $G$ & 0,353 & 0,123 \\
+SK 95\% kesenjangan & 0,182 s.d. 0,540 & $-$0,038 s.d. 0,282 \\
+Akurasi kelompok terburuk & 0,130 & 0,326 \\
+SK 95\% kelompok terburuk & 0,029 s.d. 0,250 & 0,179 s.d. 0,442 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize HSEmotion dan ArcFace dengan LR pada subset 135 potongan, lima kelas, pengelompokan penuh. SK 95\% dari \textit{bootstrap} berkelompok.}
+\end{table}
+
+Pada perbandingan yang dirangkum dalam Tabel~\ref{tab:rq3-comparison}, uji McNemar pada 46 prediksi yang tidak sepakat (20 hanya benar pada HSEmotion dan 26 hanya benar pada ArcFace dengan LR) menghasilkan $p = 0{,}4614$. Per kelompok, uji McNemar menghasilkan 18 berbanding 15 ($p = 0{,}728$) pada Gelap dan 2 berbanding 11 ($p = 0{,}022$) pada Gelap-Sedang. Selisih kesenjangan kedua model, yaitu kesenjangan HSEmotion dikurangi kesenjangan ArcFace dengan LR, adalah 0,229 (SK 95\% 0,054 sampai 0,442) dengan pengelompokan penuh. Dengan pengelompokan tervalidasi, selisih ini adalah 0,188 (SK 95\% $-$0,083 sampai 0,477), dan kesenjangan ArcFace dengan LR adalah 0,144 (SK 95\% $-$0,086 sampai 0,410). Hasil lengkap kedua pengelompokan dan seluruh uji statistik ada pada Lampiran~\ref{app:tabel}.
+
+Di dalam kelas, \textit{recall} Netral ArcFace dengan LR adalah 0,491 pada Gelap dan 0,286 pada Gelap-Sedang, sedangkan \textit{recall} Senang adalah 0,611 dan 0,429. Model ini hanya mengenal lima kelas sehingga tidak dapat memprediksi Marah. Kesalahan Netralnya tersebar ke beberapa kelas, yaitu 43 dari 76 potongan Netral salah dengan rincian Senang 15, Sedih 14, Takut 8, dan Terkejut 6. Sebaliknya, 18 dari 34 kesalahan Netral HSEmotion jatuh pada Marah. Gambar~\ref{fig:tujuan-netral} membandingkan ke mana potongan Netral diprediksi oleh kedua model, dan Tabel~\ref{tab:per-kelas} serta Gambar~\ref{fig:cm-135} merinci kinerja per kelas.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/naskah/fig_app_neutral}
+\caption{Kelas prediksi untuk potongan berlabel Netral.}
+\label{fig:tujuan-netral}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Kinerja per kelas pada iterasi pertama.}
+\label{tab:per-kelas}
+\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & & \multicolumn{3}{c}{HSEmotion} & \multicolumn{3}{c}{ArcFace + LR} \\
+Kelas & $n$ & Presisi & \textit{Recall} & F1 & Presisi & \textit{Recall} & F1 \\
+\midrule
+Netral & 76 & 0,750 & 0,553 & 0,636 & 0,717 & 0,434 & 0,541 \\
+Senang & 32 & 1,000 & 0,125 & 0,222 & 0,405 & 0,531 & 0,459 \\
+Sedih & 12 & 0,167 & 0,083 & 0,111 & 0,136 & 0,250 & 0,176 \\
+Terkejut & 8 & 1,000 & 0,125 & 0,222 & 0,143 & 0,250 & 0,182 \\
+Takut & 7 & 0,032 & 0,143 & 0,053 & 0,000 & 0,000 & 0,000 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize Presisi, \textit{recall}, dan F1 per kelas untuk HSEmotion dan ArcFace dengan LR pada subset 135 potongan.}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/naskah/fig_app_cm135}
+\caption{Matriks kebingungan pada iterasi pertama.}
+\label{fig:cm-135}
+\end{figure}
+
+Kedua model gagal dengan cara yang berbeda. HSEmotion hanya mengenali 12,5\% potongan Senang dan Terkejut, tetapi setiap prediksi Senang dan Terkejut-nya benar, sehingga presisinya 1,000 dan \textit{recall}-nya 0,125. HSEmotion juga sering memprediksi Takut, dengan presisi hanya 0,032. ArcFace dengan LR menyebarkan prediksinya lebih merata ke semua kelas, yang menaikkan \textit{recall} Senang tetapi menurunkan presisi kelas-kelas kecil. Gambar~\ref{fig:akurasi-kelompok} menampilkan akurasi per kelompok untuk ketiga kondisi, dan Gambar~\ref{fig:kesenjangan} menampilkan kesenjangannya.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/naskah/fig_group_accuracy_lines}
+\caption{Akurasi per kelompok pada iterasi pertama.}
+\label{fig:akurasi-kelompok}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/naskah/fig_gap_forest}
+\caption{Kesenjangan akurasi pada iterasi pertama.}
+\label{fig:kesenjangan}
+\end{figure}
+
+\subsection*{Interpretasi}
+
+Kesenjangan ArcFace dengan LR adalah 0,123, lebih kecil daripada 0,353 pada HSEmotion, dan SK-nya memuat nol ($-$0,038 sampai 0,282). Pengecilan ini berasal dari akurasi Gelap-Sedang yang lebih tinggi (0,326 berbanding 0,130), bukan dari akurasi Gelap yang lebih baik (0,449 berbanding 0,483). \reviewhighlight{Namun, pengurangan kesenjangan ini masih bersifat indikatif dan belum terbukti}, karena SK selisih kesenjangan tidak memuat nol dengan pengelompokan penuh tetapi memuat nol dengan pengelompokan tervalidasi. Uji McNemar Gelap-Sedang ($p = 0{,}022$) adalah salah satu dari beberapa uji per kelompok yang tidak dikoreksi sehingga juga dibaca sebagai eksploratif. Akurasi keseluruhan kedua model tidak berbeda secara signifikan, dan keduanya berkinerja rendah secara absolut dengan F1 makro di bawah 0,28.
+
+Sebagian keunggulan ArcFace dengan LR pada Gelap-Sedang dapat berkaitan dengan ketidakmampuannya memprediksi Marah. Kesalahan Netral menjadi Marah, yang dominan pada HSEmotion di kelompok ini, tidak mungkin terjadi pada model ini. Data ini tidak memisahkan kontribusi faktor tersebut dari kontribusi representasi \textit{embedding} itu sendiri.
+
+\subsection*{Keterbatasan}
+
+Kedua model tidak dievaluasi dengan protokol yang sama. HSEmotion dipakai apa adanya, sedangkan prediksi ArcFace dengan LR berasal dari validasi silang lima lipatan pada sampel ini, yang dapat terlalu optimistis karena orang yang sama mungkin muncul pada lipatan latih dan uji (Bab~\ref{chap:methodology} \S\ref{sec:leakage}). Kelompok Gelap-Sedang hanya berisi 46 potongan.
+
+\section{Iterasi 1: Ringkasan Analisis Kepekaan}
+\label{sec:it1-sensitivity-summary}
+
+Dua analisis kepekaan iterasi pertama dilaporkan lengkap pada Lampiran~\ref{app:it1}. Pada uji pelabelan ulang, anotator kedua memberi label Ambigu pada 148 dari 227 potongan, sehingga hanya 72 potongan dalam empat kelas yang dapat dipakai, dan perubahan label saja menggeser akurasi HSEmotion dari 0,279 menjadi 0,162 pada 68 potongan yang sama. Pada analisis perancu adegan, kesenjangan HSEmotion tetap terlihat pada subset \textit{frame} yang memuat kedua kelompok (0,467). Kedua analisis ini menjadi bukti awal bahwa hasil sangat bergantung pada label dan sampel, yang kemudian menjadi dasar desain ulang iterasi kedua.
+
+\section{Iterasi 1: Hitung Ulang dengan Masukan RGB}
+\label{sec:it1-rgb}
+
+Kekeliruan urutan kanal (Bab~\ref{chap:methodology} \S\ref{sec:root-cause}) diperiksa dampaknya pada iterasi pertama dengan menjalankan ulang HSEmotion, dengan dan tanpa CLAHE, pada 135 potongan yang sama (\texttt{tools/\allowbreak rerun\_hsemotion\_rgb\_135.py}). Jalan ulang dengan masukan BGR mereproduksi prediksi asli pada 135 dari 135 potongan, baik untuk HSEmotion maupun untuk CLAHE, sehingga perbedaan yang muncul hanya berasal dari urutan kanal. Masukan RGB mengubah 35 dari 135 prediksi HSEmotion. Kondisi ArcFace dengan LR tidak terpengaruh, dan Tabel~\ref{tab:it1-rgb} membandingkan hasilnya bersama kedua klasifier LR. Dengan masukan RGB, HSEmotion memprediksi Marah untuk 63,0\% potongan Gelap-Sedang, naik dari 47,8\% dengan masukan BGR.
+
+\begin{table}[htbp]
+\centering
+\caption{Hasil iterasi pertama dengan masukan RGB.}
+\label{tab:it1-rgb}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+ & HSEmotion & HSEmotion & CLAHE dinamis & ArcFace & Model \\
+Metrik & BGR & RGB & + HSEmotion & + LR & inklusif \\
+\midrule
+Akurasi Gelap ($n = 89$) & 0,483 & 0,494 & 0,461 & 0,449 & 0,528 \\
+Akurasi Gelap-Sedang ($n = 46$) & 0,130 & 0,109 & 0,130 & 0,326 & 0,391 \\
+Akurasi keseluruhan & 0,363 & 0,363 & 0,348 & 0,407 & 0,481 \\
+Kesenjangan $G$ & 0,353 & 0,386 & 0,330 & 0,123 & 0,137 \\
+SK 95\% $G$ & 0,182 s.d. 0,540 & 0,235 s.d. 0,559 & 0,189 s.d. 0,492 & $-$0,038 s.d. 0,282 & $-$0,012 s.d. 0,327 \\
+Akurasi kelompok terburuk & 0,130 & 0,109 & 0,130 & 0,326 & 0,391 \\
+\bottomrule
+\end{tabular}}
+
+\vspace{2pt}
+{\footnotesize Iterasi pertama, 135 potongan, lima kelas. SK 95\% dari \textit{bootstrap} atas 16 blok waktu. ArcFace dan model inklusif tidak dipengaruhi urutan kanal.}
+\end{table}
+
+Dengan masukan RGB, kesenjangan HSEmotion menjadi 0,386 (SK 95\% 0,235 sampai 0,559), sehingga SK-nya tetap tidak memuat nol. Kesalahan Netral menjadi Marah bahkan lebih menonjol, yaitu 16 dari 21 potongan Netral Gelap-Sedang dan 5 dari 55 potongan Netral Gelap. Perubahan kesenjangan akibat CLAHE adalah $-$0,055 (SK 95\% $-$0,151 sampai 0,022), dengan uji McNemar 5 berbanding 3 ($p = 0{,}727$). Kesimpulan iterasi pertama untuk RQ1 dan RQ2 karena itu tidak bergantung pada kekeliruan urutan kanal. Perbedaan antara iterasi pertama dan kedua yang dilaporkan di bawah juga tidak dapat dijelaskan oleh kekeliruan tersebut.
+
+\section{Iterasi 1, RQ3: Model Inklusif-ArcFace}
+\label{sec:it1-clahe-arcface}
+
+Model inklusif-ArcFace dibandingkan dengan komponennya dan dengan HSEmotion pada Tabel~\ref{tab:it1-rgb}.
+
+
+Pada iterasi pertama, model inklusif adalah kondisi yang paling akurat. CLAHE mengubah 22 prediksi ArcFace dengan LR, dan uji McNemar menghasilkan 3 potongan yang hanya benar tanpa CLAHE berbanding 13 yang hanya benar dengan CLAHE ($p = 0{,}021$). Kesenjangannya hampir sama dengan ArcFace dengan LR, dengan perubahan 0,013 (SK 95\% $-$0,094 sampai 0,138). Dibanding HSEmotion, kesenjangannya lebih kecil sebesar 0,249 (SK 95\% 0,060 sampai 0,446), dan uji McNemar menghasilkan 12 berbanding 28 ($p = 0{,}017$) untuk keunggulan model inklusif. Hasil ini didapat dengan validasi silang per blok waktu tiga \textit{frame}, yang tidak memisahkan orang yang sama, dan kondisinya ditambahkan setelah hasil lain diketahui. Karena itu, keunggulan ini dibaca sebagai indikatif dan diuji ulang pada iterasi kedua.
+
+\section{Iterasi 2: Keandalan Label}
+\label{sec:it2-agreement}
+
+Tabel~\ref{tab:it2-alpha} merangkum kesepakatan enam anotator pada 670 potongan.
+
+\begin{table}[htbp]
+\centering
+\caption{Kesepakatan antar-anotator pada iterasi kedua.}
+\label{tab:it2-alpha}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Kelompok & $n$ & Alpha ekspresi & $n$ & Alpha Monk \\
+\midrule
+Semua & 613 & 0,28 (0,25 s.d. 0,31) & 611 & 0,68 (0,64 s.d. 0,71) \\
+Gelap & 322 & 0,26 (0,21 s.d. 0,30) & 321 & 0,64 (0,57 s.d. 0,69) \\
+Gelap-Sedang & 247 & 0,30 (0,24 s.d. 0,35) & 246 & 0,57 (0,52 s.d. 0,62) \\
+Gelap-Terang & 44 & 0,36 (0,23 s.d. 0,47) & 44 & 0,45 (0,28 s.d. 0,58) \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize \textit{Krippendorff's alpha} untuk ekspresi (nominal) dan warna kulit Monk (interval) pada iterasi 2. SK 95\% dari 2.000 pengambilan ulang potongan. $n$ adalah jumlah potongan dengan paling sedikit dua penilaian yang dapat dipakai.}
+\end{table}
+
+Kesepakatan ekspresi rendah, yaitu alpha 0,28. Hanya 385 dari 670 potongan memiliki label mayoritas yang jelas. SK alpha ketiga kelompok saling tumpang-tindih, sehingga tidak ada bukti bahwa label ekspresi lebih tidak pasti pada satu kelompok. Gaya pelabelan antar-anotator juga berbeda, karena dua anotator jarang memilih Netral (27 dan 36 kali dari 360) dan lebih sering memilih ekspresi yang kuat seperti Terkejut dan Takut, sedangkan empat anotator lain memilih Netral 63 sampai 117 kali.
+
+Kesepakatan warna kulit lebih tinggi, yaitu alpha 0,68. Satu anotator menilai rata-rata sekitar dua poin lebih gelap daripada yang lain (8,35 dibanding 5,92 sampai 7,01). Alpha interval menghitung selisih tersebut sebagai ketidaksepakatan, sehingga nilainya lebih rendah meskipun urutan penilaian anotator tersebut serupa dengan anotator lain. Tabel~\ref{tab:it2-monk} menunjukkan bahwa rata-rata penilaian Monk turun secara berurutan dari kelompok Gelap ke Gelap-Terang.
+
+\begin{table}[htbp]
+\centering
+\caption{Penilaian Monk per kelompok kecerahan.}
+\label{tab:it2-monk}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Kelompok & Potongan & Rata-rata & Median & Simpangan baku \\
+\midrule
+Gelap & 349 & 7,67 & 8,33 & 1,74 \\
+Gelap-Sedang & 260 & 5,59 & 5,50 & 2,06 \\
+Gelap-Terang & 45 & 4,67 & 4,00 & 2,08 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize Rata-rata penilaian Monk per potongan menurut kelompok kecerahan pada iterasi 2. Nilai 1 paling terang dan 10 paling gelap.}
+\end{table}
+
+Pada data iterasi kedua, kelompok kecerahan citra sejalan dengan warna kulit yang dinilai manusia. Temuan ini memperkuat penggunaan skor kecerahan sebagai proksi, tetapi belum membuktikannya. Anotator menilai warna kulit dari gambar yang sama yang dipakai untuk menghitung skor kecerahan, sehingga penilaian mereka juga dapat dipengaruhi pencahayaan. Kegagalan teknis tersebar merata, yaitu 9\% penilaian pada kelompok Gelap, 8\% pada Gelap-Sedang, dan 7\% pada Gelap-Terang.
+
+\section{Iterasi 2, RQ1: Kesenjangan Kinerja HSEmotion}
+\label{sec:it2-rq1}
+
+\subsection*{Temuan}
+
+Populasi evaluasi iterasi kedua adalah 358 potongan dengan label mayoritas yang jelas (Bab~\ref{chap:methodology} \S\ref{sec:it2-labels}), dan Tabel~\ref{tab:it2-rq1} merangkum hasil keempat kondisi pada populasi ini. Kelompok Gelap berisi Senang 61, Netral 47, Sedih 23, Terkejut 22, Marah 19, Jijik 8, dan Takut 5. Kelompok Gelap-Sedang berisi Senang 57, Netral 37, Terkejut 17, Sedih 16, Marah 15, Takut 6, dan Jijik 1. Kelompok Gelap-Terang hanya berisi 24 potongan. \begin{table}[htbp]
+\centering
+\caption{Hasil iterasi kedua.}
+\label{tab:it2-rq1}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrr}
+\toprule
+Kondisi & Gelap & Gelap-Sedang & Gelap-Terang & Keseluruhan & F1 makro & $G$ (SK 95\%) & Terburuk \\
+\midrule
+HSEmotion & 0,384 & 0,456 & 0,500 & 0,422 & 0,276 & $-$0,073 ($-$0,163 s.d. 0,035) & 0,384 \\
+CLAHE dinamis + HSEmotion & 0,384 & 0,450 & 0,417 & 0,413 & 0,253 & $-$0,066 ($-$0,180 s.d. 0,056) & 0,384 \\
+ArcFace + LR & 0,259 & 0,416 & 0,167 & 0,318 & 0,185 & $-$0,157 ($-$0,303 s.d. $-$0,015) & 0,167 \\
+Model inklusif-ArcFace & 0,265 & 0,430 & 0,292 & 0,335 & 0,200 & $-$0,165 ($-$0,308 s.d. $-$0,023) & 0,265 \\
+\bottomrule
+\end{tabular}}
+
+\vspace{2pt}
+{\footnotesize Akurasi per kelompok pada 358 potongan (Gelap 185, Gelap-Sedang 149, Gelap-Terang 24), tujuh kelas, masukan RGB untuk HSEmotion. SK 95\% dari \textit{bootstrap} atas 73 jendela waktu.}
+\end{table}
+
+Akurasi HSEmotion naik secara berurutan dari kelompok Gelap ke Gelap-Sedang lalu ke Gelap-Terang, sehingga kelompok yang paling gelap menjadi kelompok terburuk. Kesenjangan $G$ bernilai negatif, artinya HSEmotion kurang akurat pada potongan Gelap, tetapi SK-nya memuat nol. Pola yang sama terlihat di dalam kelas. \textit{Recall} Netral adalah 0,426 pada Gelap ($n = 47$) dan 0,568 pada Gelap-Sedang ($n = 37$), dan \textit{recall} Senang adalah 0,393 ($n = 61$) dan 0,509 ($n = 57$). HSEmotion memprediksi Marah untuk 33,5\% potongan Gelap, 24,8\% Gelap-Sedang, dan 12,5\% Gelap-Terang, padahal label mayoritas Marah hanya sekitar 10\% pada kelompok Gelap dan Gelap-Sedang dan tidak ada pada Gelap-Terang. Potongan Netral yang diprediksi Marah berjumlah 13 dari 47 pada Gelap dan 8 dari 37 pada Gelap-Sedang.
+
+\subsection*{Interpretasi}
+
+\reviewhighlight{Pada iterasi kedua, arah kesenjangan HSEmotion searah dengan kekhawatiran dalam literatur, yaitu kinerja yang lebih rendah pada kelompok yang lebih gelap, tetapi kesenjangan ini belum dapat disimpulkan dari sampel ini.} Kecenderungan memprediksi Marah secara berlebihan tetap ada dan paling kuat pada kelompok Gelap, sehingga pola kesalahan dari iterasi pertama masih terlihat, tetapi kini pada kelompok yang berbeda. Seperti pada iterasi pertama, hasil ini adalah asosiasi. Kelompok kecerahan tetap bercampur dengan pencahayaan, sudut kamera, dan adegan, dan rancangan ini tidak memisahkan faktor-faktor tersebut.
+
+\subsection*{Keterbatasan}
+
+Kelompok Gelap-Terang hanya berisi 24 potongan, sehingga $G_T$ sangat tidak pasti. Label acuan hanya tersedia untuk potongan dengan mayoritas yang jelas, yaitu 358 dari 670 potongan, dan banyak di antaranya hanya dinilai oleh dua anotator yang sepakat.
+
+\section{Iterasi 2, RQ2: Komponen CLAHE Dinamis}
+\label{sec:it2-rq2}
+
+CLAHE dengan konfigurasi yang sama mengubah 81 dari 358 prediksi HSEmotion. Akurasinya adalah 0,384 pada Gelap, 0,450 pada Gelap-Sedang, dan 0,417 pada Gelap-Terang, dengan akurasi keseluruhan 0,413 (SK 95\% 0,361 sampai 0,469) dan F1 makro 0,253. Kesenjangan $G$ menjadi $-$0,066 (SK 95\% $-$0,180 sampai 0,056). Perubahan kesenjangan akibat CLAHE adalah $+$0,007 (SK 95\% $-$0,079 sampai 0,082), dan uji McNemar menghasilkan 26 potongan yang hanya benar tanpa CLAHE berbanding 23 yang hanya benar dengan CLAHE ($p = 0{,}775$). CLAHE juga tidak mengurangi prediksi Marah pada kelompok Gelap, yang justru naik dari 33,5\% menjadi 37,3\%.
+
+\reviewhighlight{Seperti pada iterasi pertama, pengaruh CLAHE terhadap kesenjangan tidak dapat disimpulkan.} Perubahannya $+$0,007 dengan SK $-$0,079 sampai 0,082, sehingga pada data ini CLAHE dinamis tidak mengurangi kesenjangan. Hasil ini tetap tidak membuktikan bahwa CLAHE tidak berpengaruh, dan hanya berlaku untuk konfigurasi yang diuji.
+
+\section{Iterasi 2, RQ2: Komponen ArcFace dengan LR}
+\label{sec:it2-rq3}
+
+Kedua klasifier LR pada Tabel~\ref{tab:it2-rq1} divalidasi dengan kelompok identitas.
+
+
+ArcFace dengan LR kurang akurat daripada HSEmotion. Uji McNemar menghasilkan 90 potongan yang hanya benar pada HSEmotion berbanding 53 yang hanya benar pada ArcFace dengan LR ($p = 0{,}003$). Kesenjangan $G$ ArcFace dengan LR lebih besar dan SK-nya tidak memuat nol, karena akurasinya pada kelompok Gelap hanya 0,259, dibanding 0,384 pada HSEmotion. Model ini sangat jarang memprediksi Marah (3,8\% potongan Gelap), sehingga kesalahan Netral menjadi Marah hampir tidak terjadi. Namun, \textit{recall} Netralnya rendah pada kedua kelompok (10 dari 47 dan 8 dari 37), dan \textit{recall} Senangnya jauh lebih tinggi pada Gelap-Sedang (45 dari 57) daripada pada Gelap (22 dari 61).
+
+\section{Iterasi 2, RQ3: Model Inklusif-ArcFace}
+\label{sec:it2-inclusive}
+
+Model inklusif-ArcFace tidak memperbaiki ArcFace dengan LR. Perubahan kesenjangannya adalah $-$0,008 (SK 95\% $-$0,082 sampai 0,066), dan uji McNemar menghasilkan 21 potongan yang hanya benar tanpa CLAHE berbanding 27 yang hanya benar dengan CLAHE ($p = 0{,}471$). Model inklusif juga kurang akurat daripada HSEmotion, dengan uji McNemar 90 berbanding 59 ($p = 0{,}014$), dan kesenjangannya pun tidak memuat nol.
+
+\reviewhighlight{Pada iterasi kedua, ArcFace dengan LR, dengan maupun tanpa CLAHE, tidak mengurangi kesenjangan dan justru memperlebarnya.} Hasil ini berbeda dari iterasi pertama, ketika kesenjangan ArcFace dengan LR tampak lebih kecil dan model inklusif adalah kondisi yang paling akurat. Gabungan CLAHE dengan ArcFace yang membantu pengenalan identitas pada \textit{Melanin-Aware} tidak membantu pengenalan ekspresi pada data ini.
+
+Gambar~\ref{fig:it2-akurasi} merangkum akurasi per kelompok keempat kondisi pada iterasi kedua, dan Gambar~\ref{fig:it2-matriks} membandingkan matriks kebingungan HSEmotion dengan model inklusif. Kedua klasifier ArcFace dengan LR berada di bawah kedua kondisi HSEmotion pada kelompok Gelap dan Gelap-Terang, sedangkan pada Gelap-Sedang keempatnya berdekatan. Matriks kebingungan memperlihatkan perbedaan perilaku keduanya. HSEmotion memprediksi Marah 102 kali, sedangkan model inklusif hanya 9 kali dan lebih sering memprediksi Senang, Sedih, dan Netral.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/hasil/it2_akurasi_kelompok}
+\caption{Akurasi per kelompok pada iterasi kedua.}
+\label{fig:it2-akurasi}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/hasil/it2_matriks}
+\caption{Matriks kebingungan pada iterasi kedua.}
+\label{fig:it2-matriks}
+\end{figure}
+
+Satu hal yang membaik pada model inklusif adalah kesalahan yang paling merugikan, yaitu wajah yang bukan Marah dibaca Marah. Gambar~\ref{fig:it2-salah-marah} memperlihatkan bahwa HSEmotion membaca Marah pada 24,4\% potongan yang labelnya bukan Marah (28,9\% pada kelompok Gelap), sedangkan model inklusif hanya pada 1,9\% (2,4\% pada kelompok Gelap). Penurunannya 0,225 (SK 95\% 0,175 sampai 0,275). Perbaikan ini disertai biaya yang besar, karena model inklusif hanya mengenali 3 dari 34 potongan yang memang berlabel Marah, sedangkan HSEmotion mengenali 23. FER+ bahkan tidak pernah memprediksi Marah. Model inklusif hanya memprediksi Marah 9 kali, sehingga penurunan ini terutama berasal dari jarangnya prediksi Marah. Jadi model inklusif menukar kemampuan mengenali Marah dengan berkurangnya tuduhan Marah yang keliru. Pertukaran ini relevan bagi penerapan yang lebih takut menuduh seseorang marah daripada melewatkan kemarahan, tetapi bukan perbaikan kinerja secara umum.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/hasil/it2_salah_marah}
+\caption{Potongan bukan Marah yang diprediksi Marah pada iterasi kedua.}
+\label{fig:it2-salah-marah}
+\end{figure}
+ Perbedaan yang paling mungkin adalah validasi silang yang kini memisahkan orang yang sama. Pada iterasi pertama, orang yang sama dapat muncul pada lipatan latih dan uji, sehingga sebagian akurasi dapat berasal dari pengenalan identitas. Data ini tidak memisahkan penjelasan tersebut dari perbedaan data dan label. Dengan hanya 23 kelompok validasi silang, data latih pada setiap lipatan juga lebih sedikit.
+
+\section{Iterasi 2: Sensitivitas terhadap Urutan Kanal}
+\label{sec:it2-bgr}
+
+Dengan masukan BGR seperti pada \textit{pipeline} iterasi pertama, akurasi HSEmotion pada iterasi kedua adalah 0,335 pada Gelap, 0,463 pada Gelap-Sedang, dan 0,458 pada Gelap-Terang, dengan kesenjangan $G$ sebesar $-$0,128 (SK 95\% $-$0,229 sampai $-$0,014). Masukan BGR mengubah 82 prediksi dibanding masukan RGB, dan uji McNemar menghasilkan 17 berbanding 26 ($p = 0{,}222$). Dengan masukan BGR, perubahan kesenjangan akibat CLAHE adalah $+$0,067 (SK 95\% $-$0,005 sampai 0,136).
+
+Masukan BGR menurunkan akurasi kelompok Gelap dari 0,384 menjadi 0,335, sehingga kesenjangan tampak lebih besar ($-$0,128 berbanding $-$0,073) dan CLAHE tampak mengecilkannya ($+$0,067 berbanding $+$0,007). Kedua kesan ini muncul karena masukan yang salah. Dengan masukan RGB yang sesuai dengan spesifikasi model, kesenjangan HSEmotion tidak dapat disimpulkan dan pengaruh CLAHE hanya $+$0,007. Karena itu, hasil BGR tidak dipakai sebagai bukti untuk RQ mana pun.
+
+\section{Kepekaan terhadap Model Garis Dasar}
+\label{sec:baseline-sensitivity}
+
+Tabel~\ref{tab:garis-dasar} memperlihatkan hasil tiga model FER terlatih lain pada iterasi kedua, sedangkan garis dasar utama ada pada Tabel~\ref{tab:it2-rq1}.
+
+\begin{table}[htbp]
+\centering
+\caption{Model garis dasar alternatif pada iterasi kedua.}
+\label{tab:garis-dasar}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+Model & Gelap & Gelap-Sedang & Gelap-Terang & Keseluruhan & $G$ (SK 95\%) \\
+\midrule
+FER+ & 0,373 & 0,389 & 0,583 & 0,394 & $-$0,016 ($-$0,137 s.d. 0,117) \\
+HSEmotion \texttt{afew} & 0,454 & 0,430 & 0,500 & 0,447 & 0,025 ($-$0,082 s.d. 0,146) \\
+HSEmotion \texttt{va\_mtl} & 0,389 & 0,517 & 0,667 & 0,461 & $-$0,128 ($-$0,256 s.d. 0,004) \\
+\bottomrule
+\end{tabular}}
+
+\vspace{2pt}
+{\footnotesize 358 potongan, masukan RGB untuk HSEmotion. SK 95\% dari \textit{bootstrap} atas 73 jendela waktu. Garis dasar utama dan model inklusif ada pada Tabel~\ref{tab:it2-rq1}.}
+\end{table}
+
+Besar kesenjangan berubah cukup jauh menurut model yang dipakai, dari $+$0,025 pada HSEmotion \texttt{afew} sampai $-$0,128 pada HSEmotion \texttt{va\_mtl}, dan tidak ada satu pun yang SK-nya tidak memuat nol. Tiga dari empat model memiliki akurasi terendah pada kelompok Gelap, sehingga arah yang ditemukan pada garis dasar tidak hanya muncul pada satu model, tetapi besarnya belum dapat disimpulkan. FER+ tidak pernah memprediksi Marah, sehingga kesalahan Netral menjadi Marah adalah perilaku keluarga model HSEmotion dan bukan perilaku semua model FER. Model inklusif kurang akurat daripada keempat model terlatih, termasuk FER+ yang paling sederhana. Pada iterasi pertama, keempat model terlatih juga lebih akurat pada kelompok Gelap daripada Gelap-Sedang, dengan kesenjangan 0,168 sampai 0,386, sehingga pembalikan arah antar-iterasi tidak bergantung pada pilihan model garis dasar.
+
+\section{Iterasi 3, RQ3: Model Inklusif-Ekspresi}
+\label{sec:it3}
+
+\subsection*{Temuan}
+
+Tabel~\ref{tab:it3} membandingkan model inklusif-ekspresi, yaitu CLAHE dinamis dengan kepala HSEmotion yang diadaptasi, dengan komponennya tanpa CLAHE, HSEmotion, dan HSEmotion tujuh kelas pada 358 potongan yang sama seperti iterasi kedua. Nilai $\lambda$ yang terpilih adalah 0,1 pada kelima lipatan.
+
+\begin{table}[htbp]
+\centering
+\caption{Hasil iterasi ketiga.}
+\label{tab:it3}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+Metrik & HSEmotion & HSEmotion 7 kelas & Kepala diadaptasi, tanpa CLAHE & Model inklusif-ekspresi \\
+\midrule
+Akurasi Gelap ($n = 185$) & 0,384 & 0,389 & 0,465 & 0,508 \\
+Akurasi Gelap-Sedang ($n = 149$) & 0,456 & 0,490 & 0,604 & 0,631 \\
+Akurasi Gelap-Terang ($n = 24$) & 0,500 & 0,500 & 0,583 & 0,625 \\
+Akurasi keseluruhan & 0,422 & 0,439 & 0,531 & 0,567 \\
+SK 95\% akurasi & 0,376 s.d. 0,466 & 0,392 s.d. 0,483 & 0,467 s.d. 0,594 & 0,503 s.d. 0,632 \\
+F1 makro (7 kelas) & 0,316 & 0,321 & 0,375 & 0,390 \\
+Kesenjangan $G$ & $-$0,073 & $-$0,101 & $-$0,139 & $-$0,123 \\
+SK 95\% $G$ & $-$0,163 s.d. 0,035 & $-$0,196 s.d. 0,005 & $-$0,265 s.d. 0,000 & $-$0,245 s.d. 0,003 \\
+Akurasi kelompok terburuk & 0,384 & 0,389 & 0,465 & 0,508 \\
+Salah dibaca Marah & 24,4\% & 25,0\% & 11,1\% & 7,7\% \\
+Jumlah prediksi Marah & 102 & 104 & 48 & 34 \\
+Marah yang dikenali & 23 dari 34 & 23 dari 34 & 12 dari 34 & 9 dari 34 \\
+Presisi Marah & 0,225 & 0,221 & 0,250 & 0,265 \\
+\bottomrule
+\end{tabular}}
+
+\vspace{2pt}
+{\footnotesize 358 potongan, tujuh kelas. F1 makro dihitung atas tujuh kelas label, sehingga nilainya untuk HSEmotion berbeda dari Tabel~\ref{tab:it2-rq1}. Kepala yang diadaptasi divalidasi dengan kelompok identitas. SK 95\% dari \textit{bootstrap} atas 73 jendela waktu.}
+\end{table}
+
+\reviewhighlight{Kriteria utama yang ditetapkan di muka terpenuhi.} Model inklusif-ekspresi lebih akurat daripada HSEmotion tujuh kelas dengan selisih 0,128 (SK 95\% 0,067 sampai 0,187). Uji McNemar menghasilkan 35 potongan yang hanya benar pada HSEmotion tujuh kelas berbanding 81 yang hanya benar pada model inklusif-ekspresi ($p = 0{,}00002$). Iterasi ini menguji tiga varian pada potongan yang sama, yaitu klasifier dari nol, kepala yang diadaptasi, dan \textit{Group DRO}, dan nilai $p$ tersebut tetap di bawah 0,001 setelah koreksi Holm untuk tiga perbandingan. Terhadap HSEmotion seperti yang dipakai pada iterasi kedua, selisihnya 0,145 (SK 95\% 0,083 sampai 0,206). Kenaikan terjadi pada ketiga kelompok, dan akurasi kelompok Gelap, yang menjadi kelompok terburuk, naik dari 0,389 menjadi 0,508 dengan selisih 0,119 (SK 95\% 0,035 sampai 0,197). F1 makro juga naik, dan F1 naik pada enam dari tujuh kelas, sehingga kenaikan akurasi bukan sekadar akibat model lebih sering memilih kelas yang paling banyak. Gambar~\ref{fig:it3-akurasi} memperlihatkan akurasi per kelompok.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/hasil/it3_akurasi_kelompok}
+\caption{Akurasi per kelompok pada iterasi ketiga.}
+\label{fig:it3-akurasi}
+\end{figure}
+
+Kesenjangan $G$ tidak mengecil, karena kenaikan terjadi pada semua kelompok, sehingga selisih antara Gelap dan Gelap-Sedang tetap, yaitu $-$0,123 dibanding $-$0,101 pada HSEmotion tujuh kelas, dengan perubahan yang SK-nya memuat nol ($-$0,143 sampai 0,085). Varian yang mengutamakan kelompok dengan kerugian terbesar juga tidak mengecilkan kesenjangan. Varian ini mencapai akurasi 0,553 dengan $G = -0{,}113$, dan perubahan $G$-nya terhadap model inklusif-ekspresi hanya 0,009 (SK 95\% $-$0,024 sampai 0,047). Kesenjangan antara kedua kelompok gelap karena itu tidak dapat diperbaiki hanya dengan mengubah cara kepala klasifikasi dilatih.
+
+Model inklusif-ekspresi juga lebih jarang keliru membaca Marah, yaitu 7,7\% potongan bukan Marah dibanding 24,4\% pada HSEmotion, dengan selisih 0,167 (SK 95\% 0,123 sampai 0,215). Pada kelompok Gelap, laju ini turun dari 28,9\% menjadi 12,0\% (Gambar~\ref{fig:it3-salah-marah}). Jumlah prediksi Marah-nya, yaitu 34, sama dengan jumlah potongan berlabel Marah, sedangkan HSEmotion memprediksi Marah 102 kali. Pada titik operasi yang sama, yaitu bila HSEmotion tujuh kelas juga dibatasi pada 34 prediksi Marah, laju salah dibaca Marah keduanya setara (6,8\% dan 7,7\%), dan HSEmotion mengenali lebih banyak potongan Marah (12 berbanding 9). Akurasi keseluruhan model inklusif-ekspresi tetap lebih tinggi pada titik operasi ini (0,567 berbanding 0,458, $p < 0{,}001$). Dengan demikian, berkurangnya tuduhan Marah sebagian besar berasal dari kalibrasi jumlah prediksi Marah, sedangkan kenaikan akurasi berasal dari adaptasi model.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/hasil/it3_salah_marah}
+\caption{Potongan bukan Marah yang diprediksi Marah pada iterasi ketiga.}
+\label{fig:it3-salah-marah}
+\end{figure}
+
+Peran CLAHE dinamis terlihat dari perbandingan dengan kepala yang diadaptasi tanpa CLAHE. CLAHE menaikkan akurasi keseluruhan dari 0,531 menjadi 0,567 dan akurasi kelompok Gelap dari 0,465 menjadi 0,508, serta mengurangi potongan yang keliru dibaca Marah dari 36 menjadi 25. Selisih akurasinya 0,036 (SK 95\% $-$0,011 sampai 0,083, $p = 0{,}154$) dan selisih akurasi Gelap 0,043 ($-$0,036 sampai 0,119), sehingga sumbangan CLAHE searah dengan tujuannya tetapi belum signifikan. Dari kenaikan 0,128 terhadap HSEmotion tujuh kelas, 0,092 sudah dicapai oleh adaptasi kepala tanpa CLAHE.
+
+Akurasi ini perlu dibaca terhadap kesepakatan manusia. Pada potongan yang sama, label satu anotator sama dengan label mayoritas anotator lain pada 59,8\% dari 808 perbandingan, yaitu 55,4\% pada kelompok Gelap, 61,6\% pada Gelap-Sedang, dan 73,8\% pada Gelap-Terang. Akurasi model inklusif-ekspresi (0,567) karena itu mendekati tingkat kesepakatan antar-manusia pada data ini. Kesepakatan manusia juga paling rendah pada kelompok Gelap, sehingga sebagian kesenjangan model kemungkinan mencerminkan wajah yang memang lebih sulit dinilai pada kelompok tersebut, bukan hanya kelemahan model.
+
+Dua uji kepekaan menunjukkan bahwa hasil ini tidak bergantung pada satu rekaman atau pada label yang lemah. Ketika dilatih pada satu rekaman dan diuji pada rekaman lain, model inklusif-ekspresi tetap lebih akurat daripada HSEmotion tujuh kelas, yaitu 0,620 berbanding 0,446 pada rekaman \textit{kuali} ($p < 0{,}001$) dan 0,521 berbanding 0,432 pada rekaman \textit{pesta babi} ($p = 0{,}050$). Pada 140 potongan yang label mayoritasnya diberikan oleh paling sedikit tiga anotator, akurasinya 0,721 berbanding 0,529 ($p < 0{,}001$).
+
+\subsection*{Interpretasi}
+
+\reviewhighlight{Model inklusif-ekspresi lebih akurat daripada HSEmotion secara signifikan, pada semua kelompok termasuk kelompok terburuk, dan hasil ini bertahan lintas rekaman, tetapi kesenjangan antar-kelompok tidak mengecil.} Kunci perbaikannya adalah mempertahankan pengetahuan HSEmotion. Model inklusif-ArcFace gagal karena representasinya merekam identitas, dan versi awal iterasi ini yang melatih klasifier dari nol hanya setara dengan HSEmotion (akurasi 0,453 tanpa CLAHE dan 0,458 dengan CLAHE), sedangkan kepala yang dimulai dari bobot HSEmotion dan digeser secukupnya ke data Papua memberi kenaikan yang besar. CLAHE dinamis menambah 0,036 di atas adaptasi tersebut, sesuai gagasan \textit{Melanin-Aware}, tetapi sumbangannya belum dapat dipisahkan dari variasi sampel.
+
+\subsection*{Keterbatasan}
+
+Desain iterasi ketiga dipilih setelah hasil iterasi kedua pada 358 potongan yang sama diketahui. Protokol dicatat sebelum analisis, $\lambda$ dipilih tanpa lipatan uji, dan hasilnya bertahan lintas rekaman, tetapi model ini tetap perlu diuji pada data baru. Kepala yang diadaptasi juga mempelajari cara keenam anotator memberi label, sehingga sebagian kenaikan dapat mencerminkan kesesuaian dengan anotator tersebut, bukan hanya dengan wajah berkulit gelap. Pengenalan Marah yang sebenarnya turun dari 23 menjadi 9 dari 34 potongan, dan kelompok Gelap-Terang hanya berisi 24 potongan.
+
+\section{Perbandingan Ketiga Iterasi}
+\label{sec:iteration-comparison}
+
+Tabel~\ref{tab:iterasi} membandingkan hasil utama ketiga iterasi, seluruhnya dengan masukan RGB.
+
+\begin{table}[htbp]
+\centering
+\caption{Perbandingan hasil ketiga iterasi.}
+\label{tab:iterasi}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}}
+\toprule
+ & Iterasi 1 & Iterasi 2 & Iterasi 3 \\
+\midrule
+Potongan dievaluasi & 135 (satu rekaman) & 358 (dua rekaman) & 358 (sama dengan iterasi 2) \\
+Anotator & 1 & 6, label mayoritas & 6, label mayoritas \\
+HSEmotion, $G$ (SK 95\%) & 0,386 (0,235 s.d. 0,559) & $-$0,073 ($-$0,163 s.d. 0,035) & sama dengan iterasi 2 \\
+Kelompok terburuk HSEmotion & Gelap-Sedang & Gelap & Gelap \\
+Model inklusif & inklusif-ArcFace & inklusif-ArcFace & inklusif-ekspresi \\
+Model inklusif, akurasi & 0,481 & 0,335 & 0,567 \\
+Model inklusif, $G$ (SK 95\%) & 0,137 ($-$0,012 s.d. 0,327) & $-$0,165 ($-$0,308 s.d. $-$0,023) & $-$0,123 ($-$0,245 s.d. 0,003) \\
+Model inklusif dibanding HSEmotion & lebih baik ($p = 0{,}017$) & lebih buruk ($p = 0{,}014$) & lebih baik ($p < 0{,}001$) \\
+Salah dibaca Marah, model inklusif & tidak dihitung & 1,9\% & 7,7\% (HSEmotion 24,4\%) \\
+\bottomrule
+\end{tabular}}
+
+\vspace{2pt}
+{\footnotesize Seluruh angka HSEmotion memakai masukan RGB. Iterasi 3 memakai potongan, label, dan prosedur evaluasi yang sama dengan iterasi 2.}
+\end{table}
+
+Kesenjangan HSEmotion berbalik arah antar-iterasi, karena pada iterasi pertama HSEmotion lebih akurat pada kelompok Gelap dengan $G = 0{,}386$. Pada iterasi kedua, akurasi HSEmotion pada kelompok Gelap 0,384 dibanding 0,456 pada Gelap-Sedang ($G = -0{,}073$), dan perbedaannya tidak dapat disimpulkan. Pembalikan ini tidak disebabkan oleh kekeliruan urutan kanal (\S\ref{sec:it1-rgb}). Penjelasan yang lebih mungkin adalah perbedaan data dan label. Iterasi pertama memakai 46 potongan Gelap-Sedang dari segmen rekaman yang pendek, dengan label dari satu anotator, sehingga kesenjangannya dapat sangat dipengaruhi oleh sedikit orang dan adegan serta oleh tafsir satu orang. Iterasi kedua memakai potongan dari seluruh durasi dua rekaman dan label mayoritas yang lebih andal, tetapi hanya pada potongan yang ekspresinya cukup jelas untuk disepakati. Kedua penjelasan ini tidak dapat dipisahkan dengan data yang ada.
+
+Dua hasil tetap sama pada iterasi pertama dan kedua, yaitu CLAHE dinamis yang mengubah kesenjangan HSEmotion dengan SK yang memuat nol pada kedua iterasi dan prediksi Marah HSEmotion yang berlebihan, misalnya 102 prediksi Marah untuk 34 potongan Marah pada iterasi kedua. Iterasi ketiga lalu memperlihatkan bahwa kegagalan model inklusif dapat diperbaiki, karena model inklusif-ekspresi lebih akurat daripada HSEmotion secara signifikan pada semua kelompok, sedangkan model inklusif-ArcFace dengan fitur identitas gagal. Bagi DSRM, rangkaian ini menunjukkan dua pelajaran, yaitu bahwa kesimpulan iterasi pertama tidak bertahan setelah data dan label diperbaiki, dan bahwa evaluasi yang lebih ketat pada iterasi kedua justru menunjuk perbaikan yang tepat pada iterasi ketiga.
+
+\section{Pembahasan Lintas Pertanyaan Penelitian}
+\label{sec:results-synthesis}
+
+Dibaca bersama, ketiga iterasi membentuk jawaban berikut. HSEmotion cenderung kurang akurat pada kelompok yang lebih gelap, tetapi kesenjangannya belum dapat disimpulkan pada sampel ini, dan HSEmotion membaca Marah secara berlebihan, paling sering pada kelompok Gelap (RQ1). Dari komponen model inklusif, CLAHE dinamis tidak mengubah kesenjangan HSEmotion secara bermakna, ArcFace dengan LR kurang akurat daripada HSEmotion dan memperlebar kesenjangan, sedangkan kepala HSEmotion yang diadaptasi tanpa CLAHE lebih akurat daripada HSEmotion, dan CLAHE menambah sedikit di atasnya (RQ2). Model inklusif-ArcFace dengan fitur identitas gagal, sedangkan model inklusif-ekspresi lebih akurat daripada HSEmotion secara signifikan, termasuk pada kelompok terburuk, dan lebih jarang keliru membaca Marah. Kesenjangan akurasi antar-kelompok tidak mengecil, karena semua kelompok membaik bersama (RQ3).
+
+Iterasi pertama memberi gambaran yang berbeda, yaitu kesenjangan 0,386 dengan arah yang berlawanan, serta model inklusif-ArcFace yang tampak paling akurat (0,481, $p = 0{,}017$). Perbandingan ketiga iterasi menunjukkan bahwa pada data semacam ini, kesimpulan tentang keadilan sangat peka terhadap siapa yang melabel, berapa banyak orang dan adegan yang terwakili, bagaimana validasi silang menangani identitas, dan representasi apa yang dipakai model. Temuan ini sejalan dengan hasil uji pelabelan ulang pada iterasi pertama, yang sudah menunjukkan bahwa pelabelan ulang oleh orang lain menggeser akurasi HSEmotion dari 0,279 menjadi 0,162.
+
+Kesalahan Marah yang berlebihan relevan bagi penerapan, karena sistem yang lebih sering membaca wajah sebagai marah pada satu kelompok memberi kesan keliru tentang orang-orang dalam kelompok tersebut, bahkan ketika selisih akurasinya belum signifikan. Model inklusif-ekspresi menurunkan kesalahan ini dari 24,4\% menjadi 7,7\%, dan pada kelompok Gelap dari 28,9\% menjadi 12,0\%. Perbandingan pada titik operasi yang sama menunjukkan bahwa penurunan ini terutama berasal dari jumlah prediksi Marah yang lebih sesuai dengan jumlah wajah Marah yang sebenarnya, sehingga bagi penerapan, penyesuaian ambang Marah pada HSEmotion adalah alternatif yang murah bila model baru belum dapat dipakai.
+
+Hasil ini sejalan dengan literatur evaluasi per kelompok yang dibahas pada Bab~\ref{chap:literature-review}, yaitu bahwa akurasi keseluruhan tidak cukup untuk menilai keadilan. Bagi arah penelitian menuju model terpadu, hasil ini menunjukkan bahwa model FER terlatih perlu dievaluasi per kelompok sebelum dipakai, bahwa gagasan \textit{Melanin-Aware} hanya bermanfaat bila dipadukan dengan representasi yang memang merekam ekspresi, bahwa model terlatih sebaiknya diadaptasi dari pengetahuan yang sudah ada daripada dilatih ulang dari nol pada data yang kecil, dan bahwa model inklusif-ekspresi layak diuji ulang pada data baru. Kesenjangan yang bertahan walaupun pelatihan mengutamakan kelompok terburuk menunjukkan bahwa langkah berikutnya menyangkut data dan kualitas citra, bukan hanya klasifier.
+
+Tesis ini tidak mengklaim hubungan sebab-akibat antara warna kulit dan kinerja model, berlakunya hasil di luar kedua rekaman sumber atau bagi masyarakat Papua secara umum, maupun bahwa salah satu model sudah adil.
+
+\section{Keterbatasan Hasil}
+\label{sec:results-limitations}
+
+Beberapa keterbatasan berlaku untuk seluruh bab ini. Kelompok kecerahan adalah kategori skor $L^*$ yang dihitung dari piksel dan ikut dipengaruhi pencahayaan. Pada iterasi kedua, kelompok ini sejalan dengan penilaian warna kulit Monk, tetapi penilaian tersebut dibuat dari gambar yang sama. Skor kecerahan berbobot yang sama juga dipakai untuk mengatur kekuatan CLAHE, sehingga pengaruh CLAHE dan pengaruh pengelompokan tidak sepenuhnya terpisah.
+
+Pada iterasi pertama, seluruh potongan berasal dari segmen pendek satu rekaman, setiap putaran label dibuat oleh satu anotator tanpa ukuran kesepakatan di dalam putaran, label putaran pertama dibuat sambil melihat prediksi HSEmotion, dan kelompok Gelap-Sedang hanya berisi 46 potongan. Validasi silang dan \textit{bootstrap} atas 16 blok waktu hanya sebagian mencegah orang yang sama muncul pada data latih dan uji, dan prediksi CLAHE dinamis serta ArcFace dengan LR sudah ada sebelum RQ dirumuskan.
+
+Pada iterasi kedua, kesepakatan ekspresi antar-anotator rendah (alpha 0,28), dan label acuan hanya tersedia untuk 358 dari 670 potongan, sehingga hasilnya berlaku untuk potongan yang ekspresinya cukup jelas untuk disepakati. Sebanyak 87 dari 358 potongan berlabel hanya dinilai oleh dua anotator. Kelompok Gelap-Terang hanya berisi 24 potongan berlabel. Anotator direkrut dari lingkungan penulis, dan seluruhnya menyatakan jarang atau tidak pernah berinteraksi dengan masyarakat Papua. Label iterasi kedua karena itu adalah penilaian dari luar kelompok, dan hasilnya dapat berbeda bila dinilai oleh orang Papua. Pengelompokan identitas untuk validasi silang hanya menangkap orang yang wajahnya cukup mirip menurut ArcFace, sehingga kebocoran identitas berkurang tetapi tidak dapat dipastikan hilang. SK dihitung dari 73 jendela waktu dan tidak dikoreksi untuk perbandingan berganda.
+
+Pada iterasi ketiga, desain model inklusif-ekspresi dipilih setelah hasil iterasi kedua pada potongan yang sama diketahui. Protokol dicatat sebelum analisis dan hasilnya bertahan lintas rekaman, tetapi model ini tetap perlu diuji ulang pada data baru. Kepala yang diadaptasi juga dapat mempelajari kebiasaan pelabelan keenam anotator. Laju salah dibaca Marah juga ditambahkan setelah hasil awal iterasi kedua dilihat.
+
+Terakhir, rekaman boleh dipakai untuk penelitian hanya dengan syarat dataset tidak dipublikasikan, sehingga pihak luar tidak dapat memeriksa ulang hasil dengan data yang sama.
+
+Jalur titik-fitur wajah, yang tidak dipakai untuk menjawab RQ, dilaporkan pada Lampiran~\ref{app:it1}.

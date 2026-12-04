@@ -155,7 +155,7 @@ The authoritative, current list is `TODO.md`. In summary:
 2. **Fill in the official approval date** in `config.tex` once issued (the remaining front-matter item; abstracts are already 500–800 words).
 3. **Decide the continuation status of the Papuan V2 emotion-label track** (Annotator A 150/150 confirmed; Annotator B 0/75). Landmark track remains supporting work (64 images human-reviewed).
 4. **Check the Zuiderveld page range** against the printed book (secondary sources only so far).
-5. **Verify dataset provenance/consent** for the source documentary film — flagged in this repository's own audit as unresolved by any technical step, requiring non-technical/institutional action.
+5. **Verify dataset provenance/consent** for the source video — flagged in this repository's own audit as unresolved by any technical step, requiring non-technical/institutional action.
 6. **Independently verify the 5 literature sources** listed as "requires verification" at the end of `chapters/02-literature-review.tex` before citing them.
 7. **Fetch and apply the official ITB-SPs CSL** (`http://www.sps.itb.ac.id/in/csl/`) in place of the `apalike` substitute currently used — see `FORMAT_COMPLIANCE.md` "References."
 8. **Fix the 3 remaining overfull-box warnings** from the XeLaTeX build (compiled 2026-10-25 with 0 errors; binaries in `/Library/TeX/texbin`, not on PATH).

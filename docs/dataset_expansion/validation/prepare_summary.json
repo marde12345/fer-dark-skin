@@ -1,0 +1,219 @@
+{
+  "counts": {
+    "frames_pilot": 632,
+    "frames_dense_11min": 299,
+    "frames_dark_skipped": 36,
+    "faces_detected": 5777,
+    "faces_excluded_child_or_age_uncertain": 3422,
+    "adult_eligible": 2355,
+    "adult_pass_qc": 869,
+    "adult_mask_failed": 0
+  },
+  "faces_exposure_ok_chroma_valid": 647,
+  "faces_exposure_flagged": 207,
+  "faces_exposure_ok_chroma_invalid_bstar_le_0": 15,
+  "tracks_in_11min": 126,
+  "tracks_with_3plus_exposure_ok_faces": 27,
+  "within_track_reliability_icc1": {
+    "a": {
+      "icc1": 0.992,
+      "tracks_used": 27
+    },
+    "L": {
+      "icc1": 0.992,
+      "tracks_used": 27
+    },
+    "ITA": {
+      "icc1": 0.993,
+      "tracks_used": 27
+    }
+  },
+  "reliability_target_icc": 0.75,
+  "spearman_measure_a_vs_ITA": 0.945,
+  "spearman_grey_world_ITA_vs_ITA": 0.945,
+  "faces_grey_world_ITA_undefined": 31,
+  "measure_a_histogram": {
+    "bin_edges": [
+      0,
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90,
+      100,
+      110,
+      120,
+      130,
+      140,
+      150,
+      160,
+      170,
+      180,
+      190,
+      200,
+      210,
+      220,
+      230,
+      240,
+      250
+    ],
+    "counts": [
+      0,
+      1,
+      14,
+      38,
+      75,
+      64,
+      66,
+      71,
+      58,
+      74,
+      72,
+      75,
+      30,
+      6,
+      0,
+      2,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "L_star_histogram": {
+    "bin_edges": [
+      0,
+      5,
+      10,
+      15,
+      20,
+      25,
+      30,
+      35,
+      40,
+      45,
+      50,
+      55,
+      60,
+      65,
+      70,
+      75,
+      80,
+      85,
+      90,
+      95,
+      100
+    ],
+    "counts": [
+      0,
+      5,
+      45,
+      67,
+      85,
+      79,
+      55,
+      73,
+      68,
+      81,
+      52,
+      26,
+      7,
+      3,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "ITA_histogram_deg": {
+    "bin_edges": [
+      -90,
+      -80,
+      -70,
+      -60,
+      -50,
+      -40,
+      -30,
+      -20,
+      -10,
+      0,
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90
+    ],
+    "counts": [
+      70,
+      135,
+      76,
+      66,
+      42,
+      46,
+      30,
+      42,
+      51,
+      40,
+      20,
+      20,
+      6,
+      2,
+      1,
+      0,
+      0,
+      0
+    ]
+  },
+  "ITA_published_bands_faces": {
+    "very_light_gt55": 0,
+    "light_41_55": 3,
+    "intermediate_28_41": 11,
+    "tan_10_28": 35,
+    "brown_-30_10": 163,
+    "dark_le_-30": 435
+  },
+  "ITA_bands_note": "face counts, not people, not groups; bands are reported only for comparison and are not assigned",
+  "sample_size": 60,
+  "sample_composition": {
+    "faces_ITA_gt_28_in_pool": 14,
+    "distinct_tracks_or_sparse_faces_among_ITA_gt_28": 14,
+    "by_ITA_band": {
+      "above_28": 14,
+      "brown_-30_10": 15,
+      "dark_le_-30": 15,
+      "tan_10_28": 16
+    },
+    "by_time_segment": {
+      "11:00-11:59": 9,
+      "T1": 11,
+      "T2": 26,
+      "T3": 6,
+      "T4": 8
+    },
+    "by_frame_brightness_tercile": {
+      "high": 19,
+      "low": 20,
+      "mid": 21
+    },
+    "frame_brightness_tercile_edges": [
+      67.7,
+      86.0
+    ]
+  },
+  "seed": 42
+}

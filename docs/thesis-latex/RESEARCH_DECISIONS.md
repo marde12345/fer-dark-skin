@@ -65,7 +65,7 @@ This supersedes the single-sentence RQ proposed in the prior revision. The new s
 
 **Adopted in the manuscript (Chapters 1–5, title, abstracts):** the thesis evaluates the performance gap between two skin-brightness groups, Dark and Medium-Dark, on the 135-crop five-class subset (EXP-010, EXP-011), with 227-crop results as supporting evidence only. Light-skin evaluation is out of scope because the data contain no Light crops and only 3 Medium-Light crops.
 
-> **Primary RQ:** To what extent does a pretrained FER model's performance differ between skin-brightness groups (a proxy, not a measure of ethnicity or pigmentation) on face crops from one Papuan documentary film, and does contrast preprocessing (CLAHE) or an alternative classifier (ArcFace + Logistic Regression) change that difference on the evaluated sample?
+> **Primary RQ:** To what extent does a pretrained FER model's performance differ between skin-brightness groups (a proxy, not a measure of ethnicity or pigmentation) on face crops from one research video recorded in Papua, and does contrast preprocessing (CLAHE) or an alternative classifier (ArcFace + Logistic Regression) change that difference on the evaluated sample?
 > **RQ1:** How large is HSEmotion's performance difference between the Dark and Medium-Dark groups, and which error patterns dominate in each?
 > **RQ2:** Does the tested CLAHE configuration change that between-group difference on the same sample?
 > **RQ3:** On the same five-class subset, do ArcFace + Logistic Regression and HSEmotion differ in the size of the between-group difference?
@@ -76,7 +76,7 @@ This supersedes the single-sentence RQ proposed in the prior revision. The new s
 
 No approval dates or written records for these items are in this repository; each entry records the author's confirmation.
 
-- **Data source:** the supervisor approved using one documentary film (`pesta_babi.mp4`) as the data source.
+- **Data source:** the supervisor approved using one source video (`pesta_babi.mp4`) as the data source.
 - **EXP-012 as a sensitivity analysis (Protocol B):** EXP-010 and EXP-011 remain the primary study (Protocol A: 135 crops, round-1 labels, 5 classes). EXP-012 (72 usable crops, round-2 labels, 4 classes) examines how manual relabeling and image-quality filtering affect the evaluation. It is not a replacement for, or directly comparable to, Protocol A.
 - **Round-2 annotation protocol:** the 227 legacy crops were relabeled manually in a separate Label Studio project, showing each original crop beside a 42-point eyebrow/eye/mouth landmark overlay flagged reviewed / unreviewed proposal / missing. Landmarks are visual aids only; labels are human judgments. Classes: Neutral, Happy, Sad, Surprise, Fear, Angry, Disgust, Ambiguous. Ambiguous marks crops whose facial features are not visible enough (low resolution, blur, pose, occlusion); these are kept in the data but excluded from emotion-classification evaluation. One annotation per crop is used (the latest).
 - **No second annotator:** annotation is single-annotator in both rounds; this is documented as a limitation. The earlier plan for a 75-crop second-annotator overlap is dropped.
@@ -90,3 +90,21 @@ No approval dates or written records for these items are in this repository; eac
 3. **Row-level re-verification of the 135-sample population** against the raw `classifier_predictions.csv`, if the author wants the derivation fully closed rather than documentarily resolved.
 4. **Annotator A completion status** (Papuan V2 Label Studio pilot) — resolved 2026-10-25: 150/150 confirmed from the raw files (`DATA_DISCREPANCIES.md` D-1). Annotator B remains 0/75; no second annotator will be used (Decision 6).
 5. **Official ITB formatting template / friend's-thesis structural reference** — still not located in the repository.
+
+## Decision 7 — Manuscript Revision Instructions (recorded 2026-11-25, as relayed by the author)
+
+No written records for these items are in this repository. Each entry records the author's instruction or report.
+
+- **Wording:** the manuscripts must not describe the data source with the source-description phrasing used in earlier drafts (Indonesian and English variants, listed in the author's instruction of 2026-11-25). The data are now described as one video recording of community activities in Papua. The thesis title's final phrase was revised accordingly ("pada Potongan Wajah dari Satu Rekaman Video"). **The revised title needs supervisor confirmation**, because the earlier title had been approved.
+- **Motivating concern:** Pak Fadhil raised a concern about a case of mistaken identification in which a system treated different people as the same person because they had dark skin. The case is not verified in the repository and is presented only as the motivating concern.
+- **Research direction and intended artifact:** fairness in FER for Papuan people. The intended long-term artifact is a unified model that works for Papuan people and light-skinned Indonesians. It has not been developed or validated. The manuscripts state this explicitly.
+- **Data use:** use of the video for the research is permitted on the condition that the dataset is not published. No permission document is in the repository. The dataset must not be released, and published figures must not show identifiable faces.
+- **IEEE paper:** author list, order, affiliation and biographies follow the IEEE Access Face Embedding paper. There is no funding.
+- **Experiment names:** internal experiment IDs (EXP-0xx) are not used in manuscript prose. They remain in research documentation and source comments for traceability.
+
+## Decision 8 — Second Review Round (recorded 2026-11-25, as relayed by the author)
+
+- **Motivation wording:** the manuscripts no longer attribute the research motivation to the supervisor or describe a mistaken-identification case. The motivation is stated as a research problem supported by the cited literature (Decision 7's "motivating concern" item is superseded).
+- **Landmarks in the paper:** landmarks are used only as a visual aid during relabeling and are not evaluated, so the paper describes that role in one sentence and has no landmark figure.
+- **Thesis length:** target of at least 80 pages, to be reached only with evidence-backed material (appendices with configuration, additional result tables and figures regenerated from saved outputs).
+- **Dataset in the handover package:** the author asked for the actual dataset in `02_DATA`, subject to the data-use permission. The documented permission (research use, dataset not published) does not state whether controlled sharing through Google Drive with the supervisors and co-authors is allowed. The dataset was therefore **not** copied into the package. It is inventoried with checksums, and `tools/build_fer_handover_package.py stage-restricted` can assemble it once sharing is confirmed.

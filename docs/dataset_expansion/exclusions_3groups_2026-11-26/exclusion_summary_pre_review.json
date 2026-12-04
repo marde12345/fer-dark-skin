@@ -1,0 +1,46 @@
+{
+  "pair_counts": {
+    "pesta_babi": {
+      "near_identical_repeat": 60,
+      "uncertain": 18,
+      "clearly_different": 12
+    },
+    "kuali-merah-putih": {
+      "uncertain": 1
+    },
+    "legacy": {
+      "clearly_different": 6,
+      "uncertain": 5,
+      "likely_adjacent_labeled_overlap": 5,
+      "same_frame_labeled_overlap": 4
+    }
+  },
+  "unique_crops": {
+    "needs_review|uncertain": 24,
+    "exclude|likely_adjacent_labeled_overlap": 5,
+    "exclude|same_frame_labeled_overlap": 4,
+    "exclude|near_identical_repeat": 60
+  },
+  "unique_status": {
+    "needs_review": 24,
+    "exclude": 69
+  },
+  "crops_with_multiple_flags": [],
+  "candidates_before": 2410,
+  "remaining_by_source_group": {
+    "pesta_babi": {
+      "Dark": 1053,
+      "Dark Medium": 315,
+      "Light Medium": 35
+    },
+    "kuali-merah-putih": {
+      "Dark": 727,
+      "Dark Medium": 189,
+      "Light Medium": 22
+    }
+  },
+  "remaining_total": 2341,
+  "missing_paths": [],
+  "source_crops_unchanged": true,
+  "source_crop_files_hashed": 2410
+}

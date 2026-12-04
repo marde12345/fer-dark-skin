@@ -1,0 +1,147 @@
+<!doctype html><html lang=id><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Anotasi Ekspresi Wajah</title>
+<style>
+:root{--g:#1B5E3A;--gt:#eef6ef;--line:#c9cfc9;--mut:#555}
+*{box-sizing:border-box}
+body{font:16px/1.45 system-ui,sans-serif;max-width:860px;margin:0 auto;padding:12px 16px 90px;background:#fff;color:#111}
+h2{margin:4px 0;font-size:22px}h3{margin:16px 0 6px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.acct{color:var(--mut);font-size:14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.link{font:inherit;font-size:14px;background:none;border:0;color:#2457a6;text-decoration:underline;cursor:pointer;padding:2px}
+.note{background:#fff4d6;border:1px solid #b88a00;padding:8px 12px;border-radius:8px;font-size:14px}
+.good{background:var(--gt);border:1px solid #1d6b2f;padding:10px 12px;border-radius:8px}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}
+.steps{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}.steps span{font-size:13px;padding:3px 10px;border-radius:12px;background:#eee;color:#444}.steps span.on{background:var(--g);color:#fff}
+.btn{margin-top:12px;padding:12px 20px;font:inherit;font-weight:600;background:var(--g);color:#fff;border:0;border-radius:8px;cursor:pointer}
+.btn2{padding:10px 16px;font:inherit;border:1px solid #888;border-radius:8px;background:#fff;cursor:pointer;color:#111}
+.btn2:disabled{opacity:.4}
+.muted{color:var(--mut);font-size:14px}
+#save{font-size:13px;padding:3px 10px;border-radius:12px;background:var(--gt);color:#1d6b2f}#save.err{background:#fdecec;color:#a11}#save.busy{background:#eef2fb;color:#2457a6}
+.bar{height:8px;background:#eee;border-radius:4px;overflow:hidden}.bar div{height:100%;background:var(--g);width:0;transition:width .3s}
+.sticky{position:sticky;top:0;background:#fff;z-index:2;padding:6px 0 8px;border-bottom:1px solid #eee}
+#imgbox img{display:block;width:100%;height:min(46vh,380px);object-fit:contain;background:#eee;border-radius:8px;margin:8px 0}
+.q{font-weight:600;margin:10px 0 6px;display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.grid{display:grid;gap:6px}.g4{grid-template-columns:repeat(4,1fr)}.g11{grid-template-columns:repeat(11,1fr)}
+.grid button{font:inherit;padding:11px 4px;border:2px solid #999;border-radius:8px;background:#fff;cursor:pointer;color:#111;min-height:46px}
+.grid button.on{outline:3px solid #2457a6;outline-offset:1px;font-weight:700;background:#dbe8fb}
+#monk button.on{outline-width:4px}
+details{margin:8px 0}summary{cursor:pointer;color:#2457a6}
+textarea,select,input{font:inherit}textarea{width:100%;height:48px;padding:6px}
+#defs td{border-top:1px solid #ddd;padding:5px;vertical-align:top;font-size:14px}
+.navbar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #ddd;padding:10px 16px;z-index:3}
+.navbar .in{max-width:860px;margin:0 auto;display:flex;gap:8px;align-items:center}
+.navbar .grow{flex:1}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:80px;background:#222;color:#fff;padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:4;max-width:90vw;text-align:center}#toast.show{opacity:.95}
+#person label{display:block;margin:10px 0 3px;font-weight:600}#person input:not([type=checkbox]),#person select{width:100%;padding:9px;border:1px solid #888;border-radius:6px}
+.chk{display:flex;gap:8px;align-items:flex-start;font-weight:400!important}.chk input{margin-top:5px}
+.msg{min-height:22px;margin-top:6px}.ok{color:#1d6b2f}.bad{color:#a11}
+.hidden{display:none!important}
+body.noreward .rw{display:none!important}body:not(.noreward) .norw{display:none!important}
+.navbar button{white-space:nowrap}
+@media(max-width:560px){#imgbox img{height:30vh;margin:6px 0}.lg{display:none}.navbar .btn2{min-width:64px;font-size:20px;padding:6px 14px}.q{margin:8px 0 4px}body{padding-bottom:80px}.g4{grid-template-columns:repeat(4,1fr)}.g11{grid-template-columns:repeat(6,1fr)}.grid button{padding:10px 2px;font-size:15px}h2{font-size:19px}}
+</style></head><body>
+<div class=top><h2 id=cid>Memuat…</h2><span id=save class=hidden></span></div>
+<div class=acct><span id=who></span><button id=editperson class="link hidden">Data diri dan reward</button><button id=logout class=link>Keluar</button></div>
+
+<section id=intro class=hidden>
+<div class=steps><span class=on>1 Kenalan</span><span>2 Data diri</span><span>3 Petunjuk</span></div>
+<div class=card>
+<p>Halo, terima kasih sudah bersedia membantu! Saya <b>Marde Fasma'ul Aza</b>, mahasiswa Program Studi Magister Informatika, Institut Teknologi Bandung.</p>
+<h3>Tentang penelitian saya</h3>
+<p>Tesis saya meneliti <b>keadilan (fairness) sistem kecerdasan buatan yang mengenali ekspresi wajah</b>. Sistem seperti ini kebanyakan dilatih dengan foto wajah dari luar Indonesia, sehingga belum tentu sama akuratnya untuk semua orang. Saya menguji sistem tersebut pada wajah-wajah dari rekaman video acara masyarakat di Papua, lalu membandingkan seberapa baik sistem bekerja pada kelompok wajah yang berbeda.</p>
+<h3>Kenapa saya butuh Anda</h3>
+<p>Untuk menilai apakah sistem itu benar atau salah, saya butuh <b>kunci jawaban dari manusia</b>. Penilaian satu orang saja bisa bias, jadi saya butuh banyak orang yang menilai wajah yang sama secara mandiri. Penilaian Anda tentang ekspresi dan warna kulit akan menjadi pembanding utama bagi sistem.</p>
+<p class=muted>Tidak ada jawaban benar atau salah. Saya butuh penilaian jujur Anda sendiri.</p>
+<h3>Yang akan Anda lakukan</h3>
+<ul><li>Melihat <b id=i_n></b> potongan wajah, satu per satu, dan memilih ekspresi serta warna kulitnya.</li>
+<li>Perkiraan waktu <b id=i_t></b>, boleh dicicil karena semua pilihan tersimpan otomatis.</li>
+<li class=rw>Reward <b>Rp50.000</b> diberikan setelah semua wajah Anda selesai <b>dan hasilnya lolos tahap review</b>. Review dilakukan untuk memastikan pengisian dikerjakan dengan sungguh-sungguh, bukan asal-asalan.</li></ul>
+<h3>Privasi</h3>
+<p class=muted>Gambar wajah bersifat rahasia dan hanya untuk penelitian ini. Mohon jangan menyimpan, memotret layar, atau membagikannya. Data diri Anda hanya dilihat peneliti dan tidak dipublikasikan.</p>
+<h3>Ada pertanyaan?</h3>
+<p>Hubungi saya lewat WhatsApp <a href="https://wa.me/62XXXXXXXXXX">08xx-xxxx-xxxx</a> atau email <a href="mailto:email@contoh.id">email@contoh.id</a>.</p>
+</div>
+<button id=toPerson class=btn>Saya mengerti, lanjut →</button>
+</section>
+
+<section id=person class=hidden>
+<div class=steps><span>1 Kenalan</span><span class=on>2 Data diri</span><span>3 Petunjuk</span></div>
+<p class=note><span class=rw>Isi data diri dan data transfer reward. Reward <b>Rp50.000</b> dikirim setelah semua wajah Anda selesai dan lolos review. </span><span class=norw>Isi data diri Anda. </span>Tanda * wajib diisi.</p>
+<form id=pform>
+<div class=card><h3 style="margin-top:0">Data diri</h3>
+<label for=p_name>Nama lengkap *</label><input id=p_name required maxlength=200 autocomplete=name>
+<label for=p_whatsapp>Nomor WhatsApp *</label><input id=p_whatsapp required inputmode=tel autocomplete=tel placeholder="08xxxxxxxxxx">
+<label for=p_email>Email (opsional)</label><input id=p_email type=email autocomplete=email>
+<label for=p_age>Rentang usia *</label><select id=p_age required><option value="">pilih</option><option>18-24</option><option>25-34</option><option>35-44</option><option>45-54</option><option>55+</option></select>
+<label for=p_gender>Jenis kelamin (opsional)</label><select id=p_gender><option value="">pilih</option><option>Perempuan</option><option>Laki-laki</option><option>Tidak menjawab</option></select>
+<label for=p_origin>Asal daerah atau suku (opsional)</label><input id=p_origin maxlength=200>
+<label for=p_occupation>Pekerjaan atau status (opsional)</label><input id=p_occupation maxlength=200 placeholder="mis. mahasiswa S1">
+<label for=p_familiar>Seberapa sering Anda berinteraksi dengan masyarakat Papua? *</label><select id=p_familiar required><option value="">pilih</option><option>Sering</option><option>Kadang</option><option>Jarang atau tidak pernah</option></select>
+</div>
+<div class="card rw" id=payoutcard><h3 style="margin-top:0">Transfer reward Rp50.000</h3>
+<label for=r_method>Metode *</label><select id=r_method required><option value="">pilih</option><option>Bank</option><option>GoPay</option><option>OVO</option><option>DANA</option><option>ShopeePay</option></select>
+<div id=r_bankrow><label for=r_bank>Nama bank *</label><input id=r_bank maxlength=100 placeholder="mis. BCA, BNI, Mandiri"></div>
+<label for=r_account id=r_acclabel>Nomor rekening *</label><input id=r_account required inputmode=numeric maxlength=30>
+<button type=button id=useWa class="link hidden">Pakai nomor WhatsApp</button>
+<label for=r_holder>Nama pemilik rekening *</label><input id=r_holder required maxlength=100>
+<p class=muted>Pastikan nama dan nomor sesuai agar transfer tidak gagal.</p>
+</div>
+<label class=chk><input type=checkbox id=p_consent required> <span>Saya bersedia berpartisipasi, menjaga kerahasiaan gambar wajah (tidak menyimpan, memotret, atau membagikannya), dan mengizinkan data diri serta label saya disimpan untuk penelitian ini. *</span></label>
+<button class=btn>Simpan dan lanjut →</button><div class=msg id=pmsg></div>
+</form>
+</section>
+
+<section id=brief class=hidden>
+<div class=steps><span>1 Kenalan</span><span>2 Data diri</span><span class=on>3 Petunjuk</span></div>
+<div class=card>
+<p>Anda akan melabel <b id=b_n></b> wajah, perkiraan <b id=b_t></b>. Semua pilihan <b>tersimpan otomatis</b>, jadi Anda bisa berhenti dan lanjut kapan saja.</p>
+<p><b>Untuk setiap wajah:</b></p>
+<ol>
+<li><b>Pilih ekspresi</b> yang tampak di wajah: Marah, Jijik, Takut, Senang, Sedih, Terkejut, Netral, atau Ambigu. Nilai yang terlihat, bukan tebakan perasaannya.</li>
+<li><b>Pilih warna kulit</b> 1 (paling terang) sampai 10 (paling gelap). Lihat pipi dan dahi. Pilih <b>?</b> bila tidak bisa menilai.</li>
+<li>Setelah keduanya dipilih, halaman <b>otomatis pindah</b> ke wajah berikutnya.</li>
+</ol>
+<p><b>Kalau gambarnya bermasalah</b> (bukan wajah, terpotong, terlalu kabur, gelap, atau terang), buka "Gambar bermasalah?" dan pilih alasannya. Ekspresi dan warna kulit tidak perlu diisi.</p>
+<p><b>Catatan</b> hanya opsional dan <b>tidak wajib</b> diisi.</p>
+<p id=b_cal>Wajah-wajah pertama bertanda <b>kalibrasi</b>. Kerjakan seperti biasa.</p>
+<p class=muted>Definisi tiap ekspresi bisa dibuka kapan saja lewat "Lihat definisi ekspresi". Kerjakan sendiri tanpa berdiskusi dengan anotator lain.</p>
+</div>
+<button id=start class=btn>Mulai anotasi →</button>
+</section>
+
+<section id=work class=hidden>
+<div class=sticky><div class=bar><div id=progbar></div></div><div class=muted id=prog style="margin-top:4px"></div></div>
+<div id=imgbox></div>
+<div class=q><span>1. Ekspresi apa yang tampak?</span><button id=openDefs class=link>Lihat definisi ekspresi</button></div>
+<details id=defs><summary class=hidden>Definisi</summary>
+<table>
+<tr><td><b>Senang</b></td><td>Senyum: sudut bibir tertarik ke atas dan ke samping, pipi terangkat, mata menyipit.</td></tr>
+<tr><td><b>Sedih</b></td><td>Sudut bibir turun, ujung dalam alis terangkat atau mengerut, kelopak turun atau pandangan ke bawah.</td></tr>
+<tr><td><b>Marah</b></td><td>Alis turun dan mengerut ke tengah, tatapan tajam, bibir terkatup rapat atau mulut terbuka tegang.</td></tr>
+<tr><td><b>Takut</b></td><td>Alis naik dan mengerut ke tengah, putih mata lebih terlihat, bibir tertarik ke samping atau tegang.</td></tr>
+<tr><td><b>Terkejut</b></td><td>Alis naik tinggi dan melengkung, mata terbuka lebar, mulut terbuka rileks.</td></tr>
+<tr><td><b>Jijik</b></td><td>Hidung mengernyit, bibir atas terangkat.</td></tr>
+<tr><td><b>Netral</b></td><td>Wajah rileks tanpa ekspresi jelas. Berbicara tanpa tanda lain juga Netral.</td></tr>
+<tr><td><b>Ambigu</b></td><td>Wajah terlihat, tetapi tidak ada ekspresi yang dominan atau tandanya bertentangan.</td></tr>
+</table>
+<p class=muted>Menyipit karena silau bukan Marah atau Senang.</p>
+</details>
+<div class="grid g4" id=labels role=group aria-label="Ekspresi"></div>
+<div class=q><span>2. Warna kulit (1 paling terang, 10 paling gelap)</span><span class=muted>lihat pipi dan dahi</span></div>
+<div class="grid g11" id=monk role=group aria-label="Warna kulit"></div>
+<details id=techbox><summary>Gambar bermasalah?</summary><select id=tech style="margin-top:6px;padding:8px;width:100%"><option value="">tidak ada masalah</option></select></details>
+<details id=notebox><summary>Tambah catatan (opsional, tidak wajib)</summary><textarea id=note placeholder="Kosongkan saja bila tidak ada catatan"></textarea></details>
+<label class="muted chk"><input type=checkbox id=auto checked> Otomatis pindah ke wajah berikutnya setelah ekspresi dan warna kulit dipilih</label>
+<p class=muted>🔒 Rahasia: jangan menyimpan, memotret, atau membagikan gambar. Kendala? WhatsApp <a href="https://wa.me/62XXXXXXXXXX">08xx-xxxx-xxxx</a> atau email <a href="mailto:email@contoh.id">email@contoh.id</a>.</p>
+</section>
+
+<section id=finish class=hidden>
+<div class=good><b>Selesai, terima kasih banyak!</b> Semua wajah Anda sudah terlabel dan tersimpan.<span class=rw> Hasil Anda akan direview terlebih dahulu. Setelah lolos review, reward Rp50.000 ditransfer ke rekening yang Anda isi dan saya kabari lewat WhatsApp.</span></div>
+<p class=muted>Pertanyaan: WhatsApp <a href="https://wa.me/62XXXXXXXXXX">08xx-xxxx-xxxx</a> atau email <a href="mailto:email@contoh.id">email@contoh.id</a>.</p>
+<p class=muted>Anda masih bisa membuka ulang wajah mana pun untuk memperbaiki label.</p>
+<button id=review class=btn2>Tinjau ulang label</button>
+</section>
+
+<div class="navbar hidden" id=navbar><div class=in><button id=prev class=btn2 aria-label=Sebelumnya>←<span class=lg> Sebelumnya</span></button><span class=grow></span><button id=nextopen class="link"><span class=lg>Ke yang </span>belum selesai</button><button id=next class=btn2 aria-label=Berikutnya><span class=lg>Berikutnya </span>→</button></div></div>
+<div id=toast role=status></div>
+<script src="app.js"></script></body></html>

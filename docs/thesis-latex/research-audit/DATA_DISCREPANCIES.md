@@ -42,7 +42,7 @@
   4. − 6 further crops lost to ArcFace re-detection/alignment failure on re-crop (part of the 49 total alignment failures reported — $227-178=49$ — most of which overlap with crops already excluded in steps 2–3 for label reasons, leaving 6 "additional" losses within the 141 label-eligible population) → **135**, matching EXP-007 §2's final "ArcFace classifier population (R6, after rare-class exclusion): 135" exactly.
 - **Most reliable evidence:** this chain is corroborated by two independent documents (`EXP-007_ARCFACE_EVALUATION.md`'s reported counts and `ARCFACE_EXPERIMENT_DESIGN.md`'s prescribed filter order), and the arithmetic is internally consistent (144 matches exactly; 135 matches exactly once the 6-sample alignment loss is accounted for).
 - **Remaining unresolved gap:** the specific identity of the 6 samples lost at the alignment stage (i.e., the exact row-level list, re-derived directly from `data/intermediate/arcface_embeddings/classifier_predictions.csv` and the raw alignment-status field) was **not independently re-counted row-by-row from the raw CSV in this pass**. The *rule* (what kind of exclusion) and the *arithmetic* (that the counts are mutually consistent) are resolved; the *exact row-level membership* of the final 135 is not independently re-verified beyond trusting the programmatic join already documented in EXP-007 §2/§22.
-- **Status: RESOLVED (provenance: legacy/227, confirmed; derivation rule and arithmetic: resolved and cross-corroborated) — NOT fully resolved at the row-level identity-list granularity**, which is a materially smaller residual gap than the original "derivation rule not located" finding. Do not treat this as a complete re-verification from raw data; treat it as a resolved documentary cross-check.
+- **Status: RESOLVED (provenance: legacy/227, confirmed; derivation rule and arithmetic: resolved and cross-corroborated) — NOT fully resolved at the row-level identity-list granularity**, which is a materially smaller residual gap than the original "derivation rule not located" finding. Do not treat this as a complete re-verification from raw data; treat it as a resolved documentation-based cross-check.
 
 ### D-3 — "100% / Uniformly Dark-Skinned" Claim vs. Computed Skin-Tone Distribution
 
@@ -100,3 +100,24 @@
 - **Resolvable?** No, not without a subject-identity labeling effort that does not exist.
 - **Resolution:** The thesis manuscript consistently describes 227 (and 645, for Papuan V2) as face-crop counts, never as subject counts, and states the absence of subject-level identity as a limitation.
 - **Status: NOT VERIFIABLE** (subject count); **RESOLVED** (unit of counting, clarified as face crops).
+
+### D-9 — Relabeling metrics.json Reports 101 Ambiguous Exclusions, Per-Crop File Reports 148
+
+- **Claim:** `experiments/EXP-012-relabel/results/metrics.json` → `dataset.exclusions.excluded_ambiguous_label = 101`.
+- **Evidence (found 2026-11-25):** `results/round2_dataset.csv` lists `exclusion_reason = ambiguous` for 148 crops, and `labels_round2.csv` (latest annotation per crop) has 148 `Ambiguous` labels. 227 − 148 − 2 (no embedding) − 5 (rare classes) = 72, which matches `usable = 72`. 227 − 101 − 2 − 5 = 119 does not.
+- **Resolution:** The manuscripts use 148, which is consistent with the per-crop file, the label file and the usable count. The 101 field was not edited (experiment outputs are left as produced). Its origin in `tools/exp012/train_eval_round2.py` has not been traced.
+- **Status: UNRESOLVED** (origin of the 101 value); manuscript figure **VERIFIED** (148).
+
+### D-10 — Neutral→Angry Rate on the 227-Crop Sample: 18/76 vs 18/80
+
+- **Claim:** earlier documents (`docs/RESEARCH_FINDINGS.md` §1, §4, §11, `docs/R9_FINAL_STATISTICAL_VALIDATION.md`) state the HSEmotion Neutral→Angry rate as 18/76 = 23.7% "identically in both the 227-sample and the 135-sample population".
+- **Evidence (recomputed 2026-11-25 from `data/1408-1010-intermediate/manual_labels_export.csv`):** the 227-crop sample has 80 Neutral crops, and 18 of them are predicted Angry (18/80 = 22.5%). 76 is the Neutral count of the 135-crop subset, where 18/76 = 23.7% is correct. The count of 18 is the same in both populations, the denominator is not.
+- **Resolution:** the thesis and paper give the count (18) for the 227-crop sample without a denominator and use 18/76 only for the 135-crop subset. The earlier documents were not edited.
+- **Status: RESOLVED** (manuscripts), earlier documents left as historical record.
+
+### D-11 — Temporal Coverage of the 227 Crops
+
+- **Finding (2026-11-25):** the 227 crops come from 55 of the 100 sampled frames, sampled-frame indices 8 to 83 (`manual_labels_export.csv` file names). `FrameExtractor` keeps every ⌊25/target_fps⌋-th frame (default target_fps = 2, so every 12th frame) and stops at 100 frames in debug mode. If the default was used, the 227 crops span roughly the first 40 to 48 seconds of the 96-minute recording.
+- **Not verifiable from the repository:** the target_fps used for that run.
+- **Consequence:** the sample covers a short segment, which strengthens the identity-leakage concern for cross-validation and limits any statement about "the recording" as a whole. Both manuscripts now state this.
+- **Status: OPEN** (sampling rate of the original run).

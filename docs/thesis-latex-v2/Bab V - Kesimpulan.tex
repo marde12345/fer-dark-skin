@@ -1,0 +1,57 @@
+% Sumber: disusun dari Bab 4 tesis ini (iterasi 1 sampai 3). Tidak ada klaim baru yang diperkenalkan di sini.
+\chapter{KESIMPULAN}
+\label{chap:conclusion}
+
+\section{Jawaban atas Pertanyaan Penelitian}
+
+Jawaban atas RQ1 dan RQ2 didasarkan pada iterasi kedua, yaitu 358 potongan dari dua rekaman dengan label mayoritas enam anotator. Jawaban atas RQ3 didasarkan pada iterasi ketiga, yang memakai potongan dan prosedur evaluasi yang sama. Seluruh SK dihitung dengan \textit{bootstrap} atas 73 jendela waktu.
+
+\subsection*{RQ1: Kesenjangan HSEmotion}
+HSEmotion kurang akurat pada kelompok yang lebih gelap, dengan akurasi 0,384 pada Gelap, 0,456 pada Gelap-Sedang, dan 0,500 pada Gelap-Terang. \reviewhighlight{Kesenjangan antara Gelap dan Gelap-Sedang adalah $-$0,073 (SK 95\% $-$0,163 sampai 0,035), sehingga arahnya konsisten tetapi besarnya belum dapat disimpulkan.} Kesalahan yang lebih jelas adalah prediksi Marah yang berlebihan. HSEmotion membaca Marah pada 24,4\% potongan yang labelnya bukan Marah, dan laju ini paling tinggi pada kelompok Gelap (28,9\%). Temuan ini adalah asosiasi pada sampel yang dievaluasi, bukan bukti bahwa warna kulit menjadi penyebabnya.
+
+\subsection*{RQ2: Sumbangan Komponen}
+CLAHE dinamis tidak mengubah kesenjangan HSEmotion secara bermakna, dengan perubahan $+$0,007 (SK 95\% $-$0,079 sampai 0,082), dan tidak mengurangi prediksi Marah pada kelompok Gelap. ArcFace dengan LR kurang akurat daripada HSEmotion ($p = 0{,}003$) dan memperlebar kesenjangan menjadi $-$0,157 dengan SK yang tidak memuat nol. \reviewhighlight{Komponen yang paling menentukan adalah klasifier yang mempertahankan pengetahuan HSEmotion.} Kepala HSEmotion yang diadaptasi tanpa CLAHE sudah lebih akurat daripada HSEmotion (0,531 berbanding 0,439 pada HSEmotion tujuh kelas), sedangkan klasifier yang dilatih dari nol pada fitur yang sama hanya mencapai 0,453. Di atas adaptasi tersebut, CLAHE dinamis menaikkan akurasi keseluruhan dari 0,531 menjadi 0,567 dan akurasi kelompok Gelap dari 0,465 menjadi 0,508, serta mengurangi potongan yang keliru dibaca Marah dari 36 menjadi 25, dengan selisih akurasi yang SK-nya masih memuat nol ($-$0,011 sampai 0,083).
+
+\subsection*{RQ3: Model Inklusif}
+Model inklusif-ArcFace gagal pada iterasi kedua. Model ini kurang akurat daripada HSEmotion (0,335 berbanding 0,422, $p = 0{,}014$) dan memperlebar kesenjangan. Model inklusif-ekspresi pada iterasi ketiga memperbaiki kegagalan tersebut. \reviewhighlight{Model ini lebih akurat daripada HSEmotion tujuh kelas dengan selisih 0,128 (SK 95\% 0,067 sampai 0,187, $p < 0{,}001$), dan akurasi kelompok terburuk, yaitu Gelap, naik dari 0,389 menjadi 0,508 (selisih 0,119, SK 95\% 0,035 sampai 0,197).} Kenaikan ini bertahan ketika model dilatih pada satu rekaman dan diuji pada rekaman lain, serta pada potongan dengan kesepakatan anotator yang tinggi. Akurasi 0,567 ini mendekati kesepakatan antar-anotator pada data yang sama, yaitu 0,598. Model ini juga mengurangi wajah yang keliru dibaca Marah dari 24,4\% menjadi 7,7\%, dan pada kelompok Gelap dari 28,9\% menjadi 12,0\%. Kesenjangan akurasi antar-kelompok tidak mengecil ($-$0,123, SK 95\% $-$0,245 sampai 0,003), karena semua kelompok membaik bersama, dan pelatihan yang mengutamakan kelompok terburuk juga tidak mengecilkannya. Pengenalan Marah yang sebenarnya turun dari 23 menjadi 9 dari 34 potongan.
+
+\subsection*{Jawaban atas Pertanyaan Utama}
+\reviewhighlight{Model FER inklusif yang memadukan CLAHE dinamis dengan representasi ekspresi dan kepala HSEmotion yang diadaptasi meningkatkan kinerja pada semua kelompok kecerahan, termasuk kelompok terburuk, tetapi belum mengurangi kesenjangan kinerja antar-kelompok.} Dengan kata lain, untuk ukuran utama pengembangan model, yaitu akurasi keseluruhan dan akurasi kelompok terburuk, model ini berhasil. Untuk ukuran utama keadilan, yaitu kesenjangan $G$, model ini belum berhasil. Kesepakatan antar-anotator yang juga paling rendah pada kelompok Gelap (0,554 dibanding 0,616 pada Gelap-Sedang) menunjukkan bahwa sebagian kesenjangan berasal dari sulitnya menilai wajah pada kelompok tersebut.
+
+\section{Ringkasan}
+\label{sec:summary}
+
+Tesis ini mengevaluasi dan mencoba mengurangi kesenjangan kinerja pengenalan ekspresi wajah antar-kelompok kecerahan kulit pada video acara masyarakat di Papua, melalui tinjauan pustaka sistematis dan tiga iterasi DSRM. Iterasi pertama memperlihatkan kesenjangan 0,386 dan model inklusif-ArcFace yang tampak paling akurat (0,481), tetapi kedua temuan itu tidak bertahan setelah data, label, dan validasi silang diperbaiki pada iterasi kedua. Iterasi kedua lalu menunjukkan bahwa kegagalan model inklusif berasal dari representasi identitas, dan iterasi ketiga memperlihatkan bahwa model dengan representasi ekspresi dan kepala HSEmotion yang diadaptasi lebih akurat daripada HSEmotion pada semua kelompok, walaupun kesenjangan antar-kelompok tetap. Seluruh kelompok yang dievaluasi berkulit gelap, sehingga tesis ini tidak menjawab pertanyaan tentang kulit terang dibanding kulit gelap.
+
+\section{Kontribusi}
+
+Tesis ini memberikan tiga kontribusi yang sesuai dengan kebaruan pada \S\ref{sec:contributions}. Pertama, evaluasi keadilan FER pada rekaman nyata masyarakat Papua, dengan label banyak anotator yang diukur kesepakatannya, kelompok kecerahan yang diperiksa terhadap penilaian warna kulit Monk, validasi silang yang memisahkan orang yang sama, dan SK yang memperhitungkan ketergantungan waktu. Kedua, model inklusif-ekspresi yang memadukan CLAHE dinamis dengan fitur ekspresi HSEmotion dan kepala HSEmotion yang diadaptasi ke data Papua, yang lebih akurat daripada HSEmotion secara signifikan pada semua kelompok termasuk kelompok terburuk, serta lebih jarang keliru membaca Marah. Ketiga, bukti dari tiga iterasi bahwa kesimpulan keadilan pada data semacam ini dapat berbalik ketika data dan prosedur evaluasi diperbaiki, beserta alat anotasi daring dan prosedur evaluasi yang dapat dipakai ulang.
+
+\section{Keterbatasan}
+
+Keterbatasan dirinci pada Bab~\ref{chap:results} \S\ref{sec:results-limitations}. Yang paling membatasi klaim adalah sebagai berikut.
+\begin{itemize}
+  \item Kelompok kecerahan adalah proksi yang bercampur dengan pencahayaan, dan ketiganya berkulit gelap.
+  \item Kelompok Gelap-Terang hanya berisi 24 potongan berlabel.
+  \item Data berasal dari dua rekaman, sehingga hasilnya tidak berlaku bagi masyarakat Papua secara umum.
+  \item Kesepakatan ekspresi antar-anotator rendah (alpha 0,28), dan label acuan hanya tersedia untuk 358 dari 670 potongan.
+  \item Seluruh anotator berasal dari luar kelompok yang wajahnya dinilai.
+  \item Desain model inklusif-ekspresi dipilih setelah hasil iterasi kedua pada potongan yang sama diketahui. Protokolnya dicatat sebelum analisis dan hasilnya bertahan lintas rekaman, tetapi model ini belum diuji pada data baru.
+  \item Kepala yang diadaptasi juga mempelajari kebiasaan pelabelan keenam anotator.
+  \item Laju salah dibaca Marah ditambahkan sebagai ukuran pendukung setelah hasil awal iterasi kedua dilihat.
+  \item Pengelompokan identitas hanya mengurangi, tidak menghilangkan, kemungkinan orang yang sama muncul pada data latih dan uji.
+  \item \reviewhighlight{Rekaman boleh dipakai dengan syarat dataset tidak dipublikasikan}, sehingga data tidak dapat dibagikan untuk replikasi.
+\end{itemize}
+
+\section{Kerja Lanjutan}
+\label{sec:future-work}
+
+Tujuan jangka panjang penelitian ini adalah \reviewhighlight{satu model FER terpadu yang bekerja andal untuk orang Papua maupun orang Indonesia berkulit terang}. Model inklusif-ekspresi adalah langkah awal menuju tujuan tersebut, dan beberapa langkah perlu dikerjakan sebelum model terpadu dapat dibangun dan divalidasi.
+
+Langkah pertama adalah menguji ulang model inklusif-ekspresi pada data baru yang tidak dipakai untuk memilih desainnya, dengan kriteria keberhasilan yang ditetapkan sebelum evaluasi. Pengujian ini sebaiknya mencakup lebih dari dua rekaman dan lebih dari 24 potongan Gelap-Terang.
+
+Langkah kedua adalah data yang mewakili kulit gelap dan kulit terang. Data perlu dikumpulkan dengan persetujuan yang jelas dan protokol perekaman yang terdokumentasi, sehingga kesenjangan antara kulit gelap dan kulit terang dapat diukur secara langsung.
+
+Langkah ketiga adalah label yang lebih andal. Kesepakatan ekspresi sebesar alpha 0,28 pada iterasi kedua menunjukkan perlunya lebih banyak anotator per potongan, termasuk anotator dari Papua, serta petunjuk yang membedakan ekspresi yang mirip, seperti Netral dan Marah.
+
+Langkah keempat adalah mengecilkan kesenjangan, yang tidak dapat diperbaiki hanya melalui kepala klasifikasi. Bila data berlabel bertambah, adaptasi dapat diperluas ke lapisan yang lebih dalam atau ke statistik normalisasi model. Tesis ini tidak melakukan \textit{fine-tuning} menyeluruh, karena 358 potongan berlabel terlalu sedikit untuk melatih ulang jaringan tanpa risiko \textit{overfitting} yang besar. Langkah yang sama perlu memperbaiki pengenalan Marah yang sebenarnya, yang turun pada model inklusif-ekspresi.

@@ -1,0 +1,62 @@
+{
+  "pair_counts": {
+    "pesta_babi": {
+      "near_identical_repeat": 60,
+      "uncertain": 18,
+      "clearly_different": 12
+    },
+    "kuali-merah-putih": {
+      "uncertain": 1
+    },
+    "legacy": {
+      "clearly_different": 6,
+      "uncertain": 5,
+      "likely_adjacent_labeled_overlap": 5,
+      "same_frame_labeled_overlap": 4
+    }
+  },
+  "unique_crops": {
+    "needs_review|uncertain": 24,
+    "exclude|likely_adjacent_labeled_overlap": 5,
+    "exclude|same_frame_labeled_overlap": 4,
+    "exclude|near_identical_repeat": 60
+  },
+  "unique_status": {
+    "keep_after_review": 3,
+    "exclude": 90
+  },
+  "crops_with_multiple_flags": [],
+  "candidates_before": 2410,
+  "remaining_by_source_group": {
+    "pesta_babi": {
+      "Dark": 1042,
+      "Dark Medium": 305,
+      "Light Medium": 35
+    },
+    "kuali-merah-putih": {
+      "Dark": 727,
+      "Dark Medium": 189,
+      "Light Medium": 22
+    }
+  },
+  "remaining_total": 2320,
+  "missing_paths": [],
+  "source_crops_unchanged": true,
+  "source_crop_files_hashed": 2410,
+  "manual_review": {
+    "cases": 24,
+    "keep": 3,
+    "exclude": 21,
+    "kept_by_type": {
+      "uncertain|near_dup": 1,
+      "uncertain|legacy": 2
+    },
+    "excluded_by_type": {
+      "legacy": 3,
+      "near_dup": 18
+    },
+    "source_csv": "data/expansion_review_2026-11-26_needs_review_24/review_cases_completed.csv",
+    "source_sha256": "4f03907a8c3fa1959b404a5f4bef8853c1e9e77080dd734d18df5e11cd31486e"
+  },
+  "note": "Post-review. Pre-review values in exclusion_summary_pre_review.json."
+}

@@ -1,0 +1,709 @@
+% Sumber (penamaan internal dipakai hanya di komentar ini untuk keterlacakan):
+% evaluasi awal HSEmotion = EXP-005, uji CLAHE 227 potongan = EXP-006,
+% perbandingan ArcFace + LR = EXP-007, analisis kesalahan = EXP-008,
+% analisis kesenjangan = EXP-010, analisis kesenjangan CLAHE = EXP-011,
+% analisis sensitivitas pelabelan ulang = EXP-012, uji coba titik-fitur = EXP-PAP-005.
+% Kode: src/fer_dataset/pipeline/{frame_extractor,face_detector,emotion_classifier,landmark_analyzer,dataset_builder}.py,
+% src/fer_dataset/shared/clahe.py, tools/{train_arcface_classifier,extract_arcface_embeddings,
+% analyze_fairness_135,analyze_clahe_fairness_135}.py, tools/exp012/.
+% Data gambar: data/1408-1010-intermediate/{manual_labels_export,clahe_predictions}.csv
+% (hanya agregat yang digambar), docs/figures/research-tracking/figures/figure_data.json.
+% Gambar: docs/figures/manuscript/make_manuscript_figures.py, figures/src/make_landmark_diagrams.py.
+% Iterasi 2: docs/dataset_expansion/{prepare_candidates_3groups,build_exclusion_manifest_3groups,make_annotation_set_720,
+% make_assignment_20,collect_finished,analyze_collected_2026-12-03,evaluate_models_670_2026-12-03,
+% sensitivity_rgb_670_2026-12-03}.py, tools/annotation_server/, tools/rerun_hsemotion_rgb_135.py.
+% Data iterasi 2: data/expansion_annotation_720_2026-12-03/collected_2026-12-03_2350/ (snapshot beku 23.50 WIB).
+\chapter{METODOLOGI PENELITIAN}
+\label{chap:methodology}
+
+\section{Rancangan Penelitian}
+\label{sec:design}
+
+Penelitian ini mengikuti \textit{Design Science Research Methodology} (DSRM\label{abbr:DSRM}) \citep{peffers2007dsrm}. DSRM terdiri atas enam aktivitas, yaitu identifikasi masalah, penetapan tujuan solusi, desain dan pengembangan, demonstrasi, evaluasi, dan komunikasi. Aktivitas-aktivitas ini tidak harus dijalankan satu kali secara lurus. Hasil evaluasi boleh membawa peneliti kembali ke aktivitas sebelumnya untuk memperbaiki desain, lalu mengevaluasi ulang. Tesis ini memakai alur berulang tersebut dalam tiga iterasi.
+
+Artefak yang dikembangkan adalah pendekatan evaluasi dan mitigasi kesenjangan kinerja FER antar-kelompok kecerahan. Pendekatan ini terdiri atas prosedur pengukuran kesenjangan per kelompok dengan ketidakpastian yang dihitung, ditambah intervensi yang diuji terhadap HSEmotion sebagai garis dasar. Intervensi utamanya adalah \textbf{model inklusif}, yaitu model FER yang menerapkan CLAHE dinamis, dengan kekuatan yang disesuaikan pada kecerahan setiap wajah, sebelum klasifier Regresi Logistik di atas representasi wajah yang dibekukan. Model inklusif dikembangkan dalam dua bentuk yang dinamai menurut representasinya. \textbf{Model inklusif-ArcFace} memakai \textit{embedding} ArcFace, mengikuti praproses \textit{Melanin-Aware} yang memadukan CLAHE dinamis dengan ArcFace untuk wajah berkulit gelap \citep{purba2025melanin}, dan diuji pada iterasi pertama serta kedua. \textbf{Model inklusif-ekspresi} memakai fitur ekspresi dari HSEmotion dengan klasifier yang diadaptasi dari kepala klasifikasi HSEmotion dan diuji pada iterasi ketiga. Intervensi lainnya adalah komponen model inklusif yang diuji secara terpisah, yaitu CLAHE dinamis dengan HSEmotion, ArcFace dengan Regresi Logistik tanpa CLAHE, dan kepala HSEmotion yang diadaptasi tanpa CLAHE, untuk mengetahui sumbangan masing-masing komponen. Artefak ini bukan model FER baru, dan tesis ini tidak mengklaim telah menghasilkan model yang adil. Domain masalahnya adalah FER pada video acara masyarakat yang tidak dikendalikan, dengan wajah yang sebagian besar berkulit gelap dan tanpa label demografis. Ruang solusinya adalah kombinasi praproses, klasifier, dan prosedur evaluasi yang diuji untuk mengukur lalu mengurangi kesenjangan tersebut.
+
+Sebelum iterasi pertama, masalah penelitian diidentifikasi melalui tinjauan pustaka sistematis (SLR) tentang metode, praproses, dan strategi pelatihan untuk meningkatkan FER pada wajah berkulit gelap. Tinjauan ini telah dipublikasikan sebagai makalah konferensi ICISS 2026 \citep{aza2026slr}, dan temuannya menjadi dasar Bab~\ref{chap:literature-review}. Seperti dirangkum pada Tabel~\ref{tab:dsrm-iterasi}, iterasi pertama mengevaluasi 135 potongan dari satu rekaman dengan label dari satu anotator untuk setiap putaran pelabelan. Evaluasinya menemukan sejumlah kelemahan pada data, label, dan prosedur, yang dibahas pada \S\ref{sec:root-cause}. Kelemahan tersebut menjadi dasar desain ulang pada iterasi kedua, yang memakai 670 potongan dari dua rekaman, label dari enam anotator, dan prosedur validasi yang lebih ketat (\S\ref{sec:iteration2}). Evaluasi iterasi kedua lalu menunjukkan bahwa model inklusif-ArcFace gagal karena representasi identitas yang dipakainya, sehingga iterasi ketiga mengganti representasi tersebut dengan fitur ekspresi pada data dan prosedur yang sama (\S\ref{sec:iteration3}). Ketiga iterasi dilaporkan lengkap, dengan iterasi kedua sebagai dasar jawaban atas RQ1, iterasi kedua dan ketiga sebagai dasar jawaban atas RQ2, iterasi ketiga sebagai dasar jawaban atas RQ3, dan iterasi pertama sebagai pembanding yang menunjukkan seberapa jauh kesimpulan bergantung pada data dan label.
+
+\begin{table}[htbp]
+\centering
+\caption{Aktivitas DSRM dari tinjauan pustaka sampai iterasi ketiga.}
+\label{tab:dsrm-iterasi}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}}
+\toprule
+Aktivitas & Tahap awal (SLR) & Iterasi 1 & Iterasi 2 & Iterasi 3 \\
+\midrule
+Identifikasi masalah & Kinerja FER pada wajah berkulit gelap jarang dievaluasi per kelompok & Wajah Netral sering diprediksi Marah dan akurasi berbeda antar-kelompok pada uji awal & Hasil iterasi 1 bergantung pada satu anotator, satu segmen rekaman, dan prosedur yang memiliki kelemahan & Model inklusif-ArcFace lebih buruk daripada HSEmotion karena memakai fitur identitas \\
+Tujuan solusi & Memetakan metode, praproses, dan strategi pelatihan yang diusulkan untuk wajah berkulit gelap & Mengukur kesenjangan dan menguji CLAHE serta ArcFace dengan LR & Mengukur ulang dengan data lebih besar, label lebih andal, dan validasi lebih ketat & Memperbaiki model inklusif tanpa mengubah data dan prosedur evaluasi \\
+Desain dan pengembangan & Protokol tinjauan pustaka sistematis & 227 potongan, satu rekaman, satu anotator, 135 potongan dievaluasi, empat kondisi model, cabang titik-fitur wajah & 670 potongan, dua rekaman, enam anotator melalui alat anotasi daring, penilaian warna kulit Monk, empat kondisi model & Model inklusif-ekspresi dengan fitur HSEmotion dan kepala HSEmotion yang diadaptasi, beserta komponennya tanpa CLAHE \\
+Demonstrasi & Tidak ada & \textit{Pipeline} dan demo tiga konfigurasi & \textit{Pipeline} yang sama ditambah alat anotasi daring & Demo pembacaan ekspresi (\S\ref{sec:demo}) \\
+Evaluasi & Sintesis studi yang terpilih & Kesenjangan, SK \textit{bootstrap}, uji McNemar & Ditambah kesepakatan antar-anotator, validasi silang berkelompok identitas, masukan RGB & Prosedur iterasi 2 ditambah laju salah dibaca Marah dan perbandingan titik operasi \\
+Komunikasi & Makalah konferensi ICISS 2026 & Seminar tesis & Naskah tesis & Naskah tesis \\
+\bottomrule
+\end{tabular}}
+
+\end{table}
+
+Di dalam setiap iterasi, semua kondisi model diterapkan pada potongan wajah yang sama, sehingga perbedaan antar-kondisi tidak dapat disebabkan oleh perbedaan sampel. Evaluasinya bukan eksperimen acak karena sampelnya observasional dan tidak ada kelompok kontrol yang diambil secara acak. Hasilnya dibaca sebagai bukti tentang sampel yang dievaluasi, bukan tentang populasi yang lebih luas.
+
+Pada iterasi pertama, dua protokol evaluasi dipisahkan dengan tegas. Evaluasi lima kelas memakai 135 potongan, label putaran pertama, dan lima kelas. Uji pelabelan ulang adalah analisis sensitivitas. Pada protokol ini seluruh 227 potongan dilabel ulang pada putaran kedua, lalu klasifier ArcFace dengan Regresi Logistik dilatih ulang pada 72 potongan yang dapat dipakai dalam empat kelas (\S\ref{sec:protocol-b}). Uji pelabelan ulang menunjukkan seberapa peka hasil terhadap label dan penyaringan kualitas gambar, dan hasilnya tidak dapat dibandingkan langsung dengan evaluasi lima kelas karena label, potongan, dan himpunan kelasnya berbeda. Gambar~\ref{fig:ringkasan-pipeline} merangkum arsitektur iterasi pertama. Iterasi kedua memakai alur yang sama dengan perubahan yang dijelaskan pada \S\ref{sec:iteration2}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/ilustrasi/arsitektur_iterasi_1}
+\caption{Arsitektur iterasi pertama.}
+\label{fig:ringkasan-pipeline}
+\end{figure}
+
+\section{Data Iterasi 1}
+\label{sec:dataset-overview}
+
+\subsection{Rekaman Sumber}
+
+Iterasi pertama memakai potongan dari satu rekaman video yang menampilkan kegiatan masyarakat di Papua. Rekaman tersebut beresolusi 1920$\times$1080, berdurasi sekitar 96 menit, dan terdiri atas 144.084 \textit{frame} pada 25 \textit{frame} per detik. Penggunaan rekaman ini dan rekaman kedua pada iterasi kedua untuk penelitian diizinkan dengan syarat dataset tidak dipublikasikan. Karena itu, dataset tidak disertakan dalam tesis ini. Beberapa \textit{frame} dan potongan wajah ditampilkan hanya sebagai ilustrasi, dan pada setiap ilustrasi tersebut mata seluruh wajah ditutup dengan garis hitam horizontal. Posisi garis diambil dari titik mata hasil deteksi InsightFace atau dari titik-fitur yang sudah diperiksa, dan wajah yang tidak terdeteksi ditutup secara manual (\texttt{figures/\allowbreak src/\allowbreak censor\_eyes.py}). Gambar~\ref{fig:frame-sumber} memperlihatkan contoh \textit{frame} sumber.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/sensor/frame_sumber}
+\caption{Contoh \textit{frame} dari rekaman sumber.}
+\label{fig:frame-sumber}
+\end{figure}
+
+
+\subsection{Pengambilan \textit{Frame} dan Cakupan Waktu}
+\label{sec:frame-sampling}
+
+Modul pengambilan \textit{frame} membaca video dengan OpenCV dan menyimpan satu \textit{frame} setiap $\lfloor f_{\mathrm{asli}} / f_{\mathrm{target}} \rfloor$ \textit{frame}, dengan $f_{\mathrm{asli}} = 25$ dan nilai bawaan $f_{\mathrm{target}} = 2$, sehingga yang disimpan adalah setiap \textit{frame} ke-12, karena 25 dibagi 2 adalah 12,5 dan hasilnya dibulatkan ke bawah. Laju sampel sekitar dua \textit{frame} per detik ini dipilih karena wajah pada video 25 \textit{frame} per detik hampir tidak berubah antar-\textit{frame} yang berurutan, sehingga menyimpan semua \textit{frame} hanya menghasilkan banyak potongan yang nyaris sama, sedangkan perubahan ekspresi yang berlangsung dalam hitungan detik tetap tertangkap. Gambar~\ref{fig:ilus-frame} memperlihatkan langkah ini dengan cap waktu setiap \textit{frame} yang disimpan. Dalam mode \textit{debug}, pengambilan berhenti setelah 100 \textit{frame}. Set data yang dievaluasi berasal dari jalan dalam mode ini, yaitu 100 \textit{frame} sampel. Ke-227 potongan wajah berasal dari 55 di antara 100 \textit{frame} tersebut, dengan indeks sampel 8 sampai 83, dan setiap \textit{frame} menyumbang 1 sampai 11 wajah (median 4). Gambar~\ref{fig:ilus-frame} merangkum langkah ini.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/ilustrasi/it1_frame}
+\caption{Pengambilan \textit{frame} sampel dari rekaman.}
+\label{fig:ilus-frame}
+\end{figure}
+
+Pengaturan $f_{\mathrm{target}}$ pada jalan tersebut tidak tercatat dalam repositori, sehingga diperiksa dengan mencocokkan \textit{frame} tersimpan dengan rekaman. \textit{Frame} sampel ke-$k$ identik dengan \textit{frame} rekaman ke-$12k$, dengan selisih piksel rata-rata 1,0 sampai 1,4, sedangkan jeda lain menghasilkan selisih 33 sampai 69. Pengaturan yang dipakai karena itu adalah 2 \textit{frame} per detik. Hal ini penting untuk membaca hasil, karena 100 \textit{frame} sampel hanya mencakup 47,5 detik awal rekaman, dan seluruh potongan berasal dari kurang dari satu menit rekaman. Bagaimanapun, potongan-potongan ini berasal dari segmen rekaman yang pendek, dan orang yang sama kemungkinan besar muncul pada banyak potongan.
+
+\subsection{Deteksi Wajah}
+
+Deteksi memakai paket \texttt{buffalo\_l} milik InsightFace dengan pendeteksi SCRFD pada resolusi masukan 640$\times$640. Setiap kotak pembatas diperluas 20\% ke setiap arah sebelum pemotongan agar seluruh wajah, termasuk dagu dan dahi, ikut terpotong. Tahap ini hanya menemukan dan memotong wajah dan tidak melakukan klasifikasi. Pendeteksi juga mengeluarkan lima titik kunci, yaitu kedua mata, ujung hidung, dan kedua sudut mulut, yang dipakai untuk penyelarasan wajah pada ArcFace. Gambar~\ref{fig:contoh-potongan} memperlihatkan contoh potongan beserta titik kuncinya, dan Gambar~\ref{fig:corong-data} merangkum jumlah data dari \textit{frame} sumber sampai subset evaluasi.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{0.32\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/sensor/potongan_wajah}
+\caption{Potongan wajah dengan bantalan 20\%}
+\end{subfigure}
+\hspace{1cm}
+\begin{subfigure}[t]{0.32\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/sensor/fitur_geometris}
+\caption{Lima titik kunci dari pendeteksi}
+\end{subfigure}
+\caption{Contoh potongan wajah dan titik kuncinya.}
+\label{fig:contoh-potongan}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/naskah/fig_app_funnel}
+\caption{Jumlah data pada setiap tahap.}
+\label{fig:corong-data}
+\end{figure}
+
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/ilustrasi/it1_deteksi}
+\caption{Deteksi wajah dan pelabelan potongan.}
+\label{fig:ilus-deteksi}
+\end{figure}
+
+\subsection{Pelabelan Putaran Pertama}
+\label{sec:it1-label}
+
+Setiap potongan diperiksa oleh satu anotator, yang bukan penulis, melalui alat web lokal yang menampilkan potongan bersama prediksi dan tingkat keyakinan HSEmotion. Anotator memberi setiap potongan salah satu dari delapan pilihan, yaitu Netral (80), Senang (34), Sedih (12), Terkejut (8), Takut (7), Jijik (2), Marah (1), dan Ambigu (83). Label Ambigu dipakai bila ekspresi tidak dapat dinilai. Tidak ada anotator kedua, sehingga tidak ada ukuran kesepakatan antar-anotator. Karena prediksi HSEmotion terlihat saat melabel, label ini juga dapat tertarik ke arah prediksi model tersebut (\S\ref{sec:root-cause}). Kedua batasan ini berlaku untuk seluruh hasil iterasi pertama.
+
+\subsection{Kelompok Kecerahan}
+\label{sec:brightness-groups}
+
+Untuk setiap potongan dihitung skor kecerahan $s$\label{sym:s} dari kanal $L^*$ ruang warna CIELAB, yaitu kombinasi berbobot dari rata-rata, median, dan rata-rata wilayah tengah nilai $L^*$ piksel (fungsi \texttt{\_compute\_skin\_tone} pada \textit{pipeline} proyek). Bobotnya adalah 0,2 untuk rata-rata, 0,3 untuk median, dan 0,5 untuk wilayah tengah, mengikuti skor kecerahan berbobot pada praproses \textit{Melanin-Aware} \citep{purba2025melanin}. Potongan dengan $s < 100$ masuk kelompok Gelap, $100 \le s < 150$ masuk kelompok Gelap-Sedang, dan nilai yang lebih tinggi masuk kelompok yang lebih terang. Skor ini adalah statistik kecerahan, bukan pengukuran demografis, dan karena itu disebut proksi di seluruh tesis. Skor dihitung dari seluruh potongan, termasuk latar dan rambut yang ikut terpotong, sehingga pencahayaan adegan ikut memengaruhinya. Gambar~\ref{fig:ilus-kelompok} merinci perhitungan skor tersebut pada potongan kedua dari Gambar~\ref{fig:ilus-deteksi}. Potongan diubah ke ruang warna CIELAB dan hanya kanal L yang dipakai. Kotak putih pada kanal L menandai wilayah tengah, dan kotak kecil di bawahnya menandai contoh 6 $\times$ 6 piksel yang nilainya ditampilkan. Rata-rata dan median dihitung dari seluruh piksel, lalu ketiga statistik digabung dengan bobot 0,2, 0,3, dan 0,5. Skor 118,8 menempatkan potongan ini pada kelompok Gelap-Sedang. Garis hitam di mata hanya untuk tampilan, karena skor dihitung dari potongan asli.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/ilustrasi/it1_kelompok}
+\caption{Perhitungan skor kecerahan pada satu potongan.}
+\label{fig:ilus-kelompok}
+\end{figure}
+
+
+Gambar~\ref{fig:sebaran-kecerahan} menunjukkan sebaran skor pada 227 potongan. Skor berkisar dari 12,6 sampai 172,5 dengan median 84,7. Fungsi ini menghasilkan 159 potongan Gelap, 65 Gelap-Sedang, dan 3 Gelap-Terang. Banyak potongan berada dekat ambang 100, sehingga perubahan kecil pada pencahayaan atau batas potongan dapat memindahkan potongan antar-kelompok. Hal ini adalah salah satu alasan kelompok diperlakukan sebagai proksi yang kasar.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/naskah/fig_app_brightness}
+\caption{Sebaran skor kecerahan pada 227 potongan.}
+\label{fig:sebaran-kecerahan}
+\end{figure}
+
+\subsection{Populasi Evaluasi}
+
+Evaluasi awal HSEmotion dan uji CLAHE pertama dijalankan pada seluruh 227 potongan. Perbandingan HSEmotion dengan ArcFace dan Regresi Logistik dijalankan pada subset 135 potongan dalam lima kelas, yaitu Takut, Senang, Netral, Sedih, dan Terkejut. Subset ini adalah populasi utama untuk ketiga RQ, sedangkan hasil pada 227 potongan hanya dipakai sebagai bukti pendukung. Subset 135 potongan diperoleh dari 227 potongan melalui tiga langkah pengecualian.
+\begin{enumerate}
+  \item Sebanyak 83 potongan Ambigu dikeluarkan karena Ambigu bukan kelas ekspresi yang dapat diprediksi. Tersisa 144 potongan.
+  \item Satu potongan Marah dan dua potongan Jijik dikeluarkan karena terlalu jarang untuk metrik per kelas yang dapat diandalkan. Tersisa 141 potongan.
+  \item Enam potongan dikeluarkan karena gagal pada deteksi ulang wajah yang dijalankan sebelum ekstraksi \textit{embedding} ArcFace (\S\ref{sec:arcface-config}). Tersisa 135 potongan.
+\end{enumerate}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/ilustrasi/it1_populasi}
+\caption{Penyusunan populasi evaluasi iterasi pertama.}
+\label{fig:ilus-populasi}
+\end{figure}
+
+Penggabungan data dilakukan berdasarkan nama berkas potongan, bukan posisi baris. Ke-18 potongan Netral yang diprediksi Marah oleh HSEmotion pada 227 potongan seluruhnya berada di dalam subset 135 potongan, yang menunjukkan bahwa subset ini memang hasil penyaringan dari populasi yang sama. Identitas keenam potongan yang gagal pada deteksi ulang belum diperiksa ulang baris demi baris dari berkas mentah. Aturan dan aritmetikanya sudah terdokumentasi, tetapi daftar barisnya belum diverifikasi secara independen.
+
+\section{Komponen \textit{Pipeline}}
+\label{sec:pipeline-components}
+
+\textit{Pipeline} diimplementasikan sebagai paket Python \texttt{fer\_dataset} dengan lima modul berurutan, dan setiap modul membaca keluaran modul sebelumnya dari berkas. Modul pengambilan \textit{frame} menyimpan \textit{frame} sampel (\S\ref{sec:frame-sampling}). Modul deteksi menghasilkan potongan wajah. Modul klasifikasi menjalankan HSEmotion pada setiap potongan dan mencatat label serta probabilitasnya. Modul analisis titik-fitur menghitung titik-fitur MediaPipe, fitur geometris, dan skor kecerahan. Modul penyusun dataset menggabungkan semuanya ke dalam satu tabel anotasi. Parameter yang dipakai dirangkum pada Lampiran~\ref{app:reproduksi}, dan susunan kolom berkas keluarannya pada Lampiran~\ref{app:kamus}. Gambar~\ref{fig:arsitektur-kondisi} memperlihatkan seluruh kondisi model sebagai kombinasi dua pilihan, yaitu ada atau tidaknya CLAHE dinamis sebelum klasifikasi dan klasifier yang dipakai. Setiap kondisi menerima potongan yang sama dan mengeluarkan satu kelas ekspresi. Model inklusif-ArcFace dan model inklusif-ekspresi berada pada baris CLAHE dinamis, sedangkan sel lain adalah garis dasar dan komponennya yang diuji terpisah.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/ilustrasi/arsitektur_empat_kondisi}
+\caption{Arsitektur keempat kondisi model.}
+\label{fig:arsitektur-kondisi}
+\end{figure}
+
+\subsection{HSEmotion sebagai Model Garis Dasar}
+
+Model HSEmotion dalam format ONNX\label{abbr:ONNX} (\texttt{enet\_b0\_8\_best\_vgaf}) dijalankan persis seperti yang dirilis, dan bobotnya tidak diubah. Model ini mengeluarkan skor untuk delapan kelas, yaitu Marah, Jijik, Takut, Senang, Netral, Sedih, Terkejut, dan \textit{Contempt}. Skor diubah menjadi probabilitas dengan fungsi \textit{softmax}, dan kelas dengan probabilitas tertinggi diambil sebagai prediksi. Kelas \textit{Contempt} tidak pernah diprediksi pada 227 potongan sehingga tidak memengaruhi hasil. Label keluaran dipetakan ke nama kelas tesis ini, yaitu \textit{Anger} menjadi Marah, \textit{Happiness} menjadi Senang, dan \textit{Sadness} menjadi Sedih. Pada evaluasi lima kelas, prediksi Marah dihitung sebagai salah karena Marah berada di luar kelas evaluasi. Prediksi \textit{Contempt} selalu dihitung salah karena kelas ini tidak ada pada label manual.
+
+Urutan kanal warna masukan perlu dicatat secara khusus. Praproses HSEmotion menormalisasi kanal pertama dengan rata-rata 0,485 dan simpangan baku 0,229, yaitu statistik kanal merah ImageNet, sehingga model mengharapkan citra dengan urutan kanal RGB. OpenCV membaca citra dengan urutan BGR. Pada iterasi pertama, potongan diberikan kepada HSEmotion langsung dalam urutan BGR. Kekeliruan ini baru ditemukan saat audit \textit{pipeline} pada iterasi kedua (\S\ref{sec:root-cause}). Seluruh angka HSEmotion yang dilaporkan sebagai hasil utama, pada kedua iterasi, karena itu dihitung ulang dengan masukan RGB. Prediksi BGR asli dari iterasi pertama direproduksi ulang dan cocok pada 135 dari 135 potongan, lalu dilaporkan sebagai analisis sensitivitas.
+
+\subsection{Konfigurasi CLAHE (RQ2)}
+\label{sec:clahe-config}
+
+Konfigurasi ini mengikuti gagasan \textit{Melanin-Aware} \citep{purba2025melanin,purba2025framework}, yaitu batas klip CLAHE yang disesuaikan dengan skor kecerahan berbobot setiap wajah. Ada tiga perbedaan dengan versi aslinya. Batas klip di sini berubah secara kontinu, bukan per kategori warna kulit. Kisi ubinnya $8\times8$, bukan $16\times16$. Langkah praproses lain dalam rancangan aslinya tidak dipakai. Karena itu, hasil RQ2 berlaku untuk varian ini dan bukan untuk \textit{Melanin-Aware} secara utuh. CLAHE diterapkan hanya pada kanal $L^*$ dengan kisi ubin $8\times8$, sehingga warna potongan tidak berubah. Batas klipnya disesuaikan dengan skor kecerahan tiap potongan. Potongan yang lebih gelap mendapat batas klip yang lebih tinggi, yaitu penguatan kontras yang lebih kuat, dengan batas bawah 1,5 dan batas atas 3,5 untuk skor masukan antara 60 dan 220. Gambar~\ref{fig:batas-klip} menunjukkan batas klip yang benar-benar dipakai pada 227 potongan. Potongan Gelap dengan skor di bawah sekitar 60 mendapat batas atas 3,5, sedangkan potongan dengan skor lebih tinggi mendapat batas klip yang turun secara linear.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{figures/naskah/fig_app_cliplimit}
+\caption{Batas klip CLAHE menurut skor kecerahan.}
+\label{fig:batas-klip}
+\end{figure}
+
+Gambar~\ref{fig:clahe-contoh} memperlihatkan pengaruh CLAHE dinamis pada tiga potongan kelompok Gelap dengan skor kecerahan yang berbeda. Wajah yang paling gelap mendapat batas klip tertinggi, sehingga kontras di sekitar alis, hidung, dan mulut menjadi lebih jelas. Warna wajah tidak diubah, karena CLAHE hanya bekerja pada kanal $L^*$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/ilustrasi/clahe_sebelum_sesudah}
+\caption{Contoh potongan wajah sebelum dan sesudah CLAHE dinamis.}
+\label{fig:clahe-contoh}
+\end{figure}
+
+Potongan hasil CLAHE kemudian diklasifikasi oleh model HSEmotion yang sama. Dengan demikian, perbandingan sebelum dan sesudah CLAHE memakai model yang sama dan potongan yang sama, dan hanya praprosesnya yang berubah. Konfigurasi ini diimplementasikan dalam \textit{notebook} eksperimen terpisah, bukan dalam \textit{pipeline} produksi, dan dijalankan satu kali tanpa pengulangan. Uji awalnya pada 227 potongan tidak menghitung SK maupun uji signifikansi. SK dan uji McNemar untuk perbandingan ini dihitung kemudian pada subset 135 potongan dari prediksi yang sudah tersimpan (\S\ref{sec:fairness-methods}).
+
+\subsection{ArcFace dengan Regresi Logistik (RQ2)}
+\label{sec:arcface-config}
+
+Untuk setiap potongan, wajah dideteksi dan diselaraskan ulang, lalu model \texttt{w600k\_r50} milik InsightFace menghasilkan \textit{embedding} ArcFace 512 dimensi yang dinormalisasi. Deteksi ulang ini berhasil pada 178 dari 227 potongan, dan di tahap inilah enam potongan subset lima kelas hilang. Bobot ArcFace dibekukan sepenuhnya.
+
+Klasifier yang dilatih di atas \textit{embedding} adalah Regresi Logistik (\textit{logistic regression}, LR\label{abbr:LR}) multinomial dengan regularisasi L2, \textit{solver} \texttt{lbfgs}, bobot kelas seimbang, dan batas 1.000 iterasi. Kelas dengan kurang dari lima sampel tidak dipakai. Karena data tidak memiliki identitas subjek (\S\ref{sec:leakage}), potongan dikelompokkan ke dalam blok waktu tiga \textit{frame} sampel (indeks \textit{frame} dibagi 3) dan divalidasi dengan validasi silang lima lipatan \texttt{StratifiedGroupKFold} (\textit{seed} 42), sehingga satu blok tidak pernah muncul pada lipatan latih dan uji sekaligus. Setiap potongan diprediksi satu kali oleh model yang tidak melihat bloknya. Tidak ada partisi uji tetap di luar validasi silang, sehingga akurasi yang dilaporkan adalah estimasi validasi silang atas seluruh 135 potongan. Pada iterasi kedua, pengelompokan validasi silang diperketat dengan memasukkan kelompok identitas, karena \textit{embedding} ArcFace juga merekam identitas orang (\S\ref{sec:it2-eval}). \textit{Embedding} ArcFace tidak terpengaruh oleh kekeliruan urutan kanal karena InsightFace memang mengharapkan masukan BGR.
+
+\subsection{Model Inklusif (RQ3)}
+\label{sec:clahe-arcface-config}
+
+Model inklusif menggabungkan kedua komponen dengan cara berikut. Potongan lebih dahulu diproses dengan CLAHE dinamis yang sama (\S\ref{sec:clahe-config}), lalu \textit{embedding} ArcFace diambil dari potongan hasil CLAHE, dan Regresi Logistik dilatih di atasnya dengan pengaturan dan validasi silang yang sama seperti kondisi ArcFace dengan LR. Urutan ini sama dengan praproses \textit{Melanin-Aware} pada pengenalan identitas \citep{purba2025melanin}, sehingga model ini menguji apakah gabungan yang berhasil pada pengenalan identitas juga membantu pengenalan ekspresi. Bagian ini menjelaskan model inklusif-ArcFace, sedangkan model inklusif-ekspresi dijelaskan pada \S\ref{sec:iteration3}.
+
+Pada iterasi pertama, wajah dideteksi dan diselaraskan pada potongan asli seperti pada kondisi ArcFace dengan LR, lalu \textit{embedding} diambil dari potongan hasil CLAHE dengan titik penyelarasan yang sama. Dengan cara ini, ke-135 potongan yang dievaluasi tetap sama. Model ini baru dijalankan setelah hasil tiga kondisi lain diketahui, sehingga pada iterasi pertama hasilnya bersifat retrospektif. Kondisi gabungan ini ditambahkan untuk mengikuti rancangan \textit{Melanin-Aware} dari penelitian sebelumnya \citep{purba2025melanin}. Jalan ulang dengan kode yang sama mereproduksi \textit{embedding} tersimpan dengan kemiripan kosinus paling sedikit 0,997 dan 134 dari 135 prediksi ArcFace dengan LR. Selisih kecil ini berasal dari versi pustaka, dan kondisi ArcFace dengan LR tetap dilaporkan dengan prediksi aslinya (\texttt{tools/\allowbreak rerun\_clahe\_arcface\_135.py}). Pada iterasi kedua, \textit{embedding} diambil langsung dari potongan hasil CLAHE tanpa deteksi ulang, sama seperti kondisi ArcFace dengan LR pada iterasi tersebut.
+
+\section{Arsitektur Sistem Evaluasi}
+\label{sec:architecture}
+
+Arsitektur sistem evaluasi terdiri atas empat lapis yang berurutan. Pada Gambar~\ref{fig:ringkasan-pipeline}, lapis data adalah baris atas dari video sampai potongan wajah, lapis model adalah CLAHE dinamis dan baris tengah dari \textit{backbone} sampai keluaran kelas, sedangkan lapis kelompok dan lapis evaluasi adalah baris bawah. Komponen berwarna oranye pada gambar arsitektur setiap iterasi adalah komponen yang dikembangkan atau diubah pada iterasi tersebut.
+\begin{enumerate}
+  \item \textbf{Lapis data}: \textit{Frame} sampel diambil dari rekaman, wajah dideteksi, lalu dipotong dengan bantalan 20\%.
+  \item \textbf{Lapis kelompok}: Setiap potongan diberi skor kecerahan berbobot dan dimasukkan ke kelompok kecerahan (Algoritma~\ref{alg:kecerahan}).
+  \item \textbf{Lapis model}: Empat kondisi menerima potongan yang sama, yaitu HSEmotion pada potongan asli, HSEmotion pada potongan CLAHE dinamis (Algoritma~\ref{alg:kecerahan}), ArcFace dengan LR (Algoritma~\ref{alg:arcface}), dan model inklusif-ArcFace (\S\ref{sec:clahe-arcface-config}).
+  \item \textbf{Lapis evaluasi}: Prediksi dibandingkan dengan label manual, lalu dihitung akurasi per kelompok, kesenjangan, SK, dan uji McNemar (Algoritma~\ref{alg:evaluasi}).
+\end{enumerate}
+Keempat kondisi model berjalan terpisah pada potongan yang sama, sehingga perbedaan hasil hanya berasal dari kondisi modelnya. Algoritma di bawah ini menuliskan ulang langkah yang dijalankan oleh kode proyek dan tidak menambahkan langkah baru.
+
+\begin{algorithm}[htbp]
+\caption{Skor kecerahan, kelompok kecerahan, dan CLAHE dinamis}
+\label{alg:kecerahan}
+\begin{algorithmic}[1]
+\Require potongan wajah $I$, batas klip $c_{\min} = 1{,}5$ dan $c_{\max} = 3{,}5$, rentang skor $[60, 220]$
+\State $L \gets$ kanal $L$ dari $I$ pada ruang warna LAB, bernilai 0 sampai 255
+\State $W \gets$ wilayah tengah berbentuk persegi dengan sisi $0{,}4 \times \min(\text{tinggi}, \text{lebar})$
+\State $s \gets 0{,}2\,\overline{L} + 0{,}3\,\operatorname{median}(L) + 0{,}5\,\overline{L_W}$
+\If{$s < 100$}
+  \State kelompok $\gets$ Gelap
+\ElsIf{$s < 150$}
+  \State kelompok $\gets$ Gelap-Sedang
+\Else
+  \State kelompok $\gets$ lebih terang
+\EndIf
+\State $c \gets c_{\max} - (c_{\max} - c_{\min})(s - 60)/(220 - 60)$, lalu dibatasi pada $[c_{\min}, c_{\max}]$
+\State $L' \gets \operatorname{CLAHE}(L)$ dengan batas klip $c$ dan kisi ubin $8 \times 8$
+\State \Return $s$, kelompok, dan potongan CLAHE dari $L'$ dengan kanal warna asli
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[htbp]
+\caption{ArcFace dengan Regresi Logistik dan validasi silang per blok waktu}
+\label{alg:arcface}
+\begin{algorithmic}[1]
+\Require potongan wajah dengan label manual $y_i$ dan indeks \textit{frame} sampel $f_i$
+\For{setiap potongan $i$}
+  \State deteksi dan selaraskan ulang wajah, lalu $e_i \gets$ \textit{embedding} ArcFace 512 dimensi yang dinormalisasi
+  \State $b_i \gets \lfloor f_i / 3 \rfloor$ sebagai blok waktu
+\EndFor
+\State keluarkan kelas dengan kurang dari lima sampel
+\State bagi data menjadi lima lipatan dengan \texttt{StratifiedGroupKFold} berdasarkan $b_i$ (\textit{seed} 42)
+\For{setiap lipatan $k$}
+  \State latih LR multinomial (L2, \texttt{lbfgs}, bobot kelas seimbang, 1.000 iterasi) pada lipatan lain
+  \State $\hat{y}_i \gets$ prediksi LR untuk setiap potongan $i$ di lipatan $k$
+\EndFor
+\State \Return prediksi $\hat{y}_i$, masing-masing dari model yang tidak melihat blok potongan tersebut
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[htbp]
+\caption{Kesenjangan dan selang kepercayaan dengan \textit{bootstrap} blok}
+\label{alg:evaluasi}
+\begin{algorithmic}[1]
+\Require label $y_i$, prediksi $\hat{y}_i$, kelompok $g_i$, blok $b_i$, $B = 2.000$, \textit{seed} 42
+\State $G \gets \mathrm{Acc}_{\text{Gelap}} - \mathrm{Acc}_{\text{Gelap-Sedang}}$ sesuai Persamaan~\eqref{eq:gap}
+\For{$r = 1$ \textbf{sampai} $B$}
+  \State ambil 16 blok secara acak dengan pengembalian, lalu gabungkan potongan dari blok terpilih
+  \State $G_r \gets$ kesenjangan pada potongan hasil pengambilan ulang
+\EndFor
+\State SK 95\% $\gets$ persentil ke-2,5 dan ke-97,5 dari $\{G_r\}$
+\State untuk dua kondisi, hitung keduanya pada pengambilan ulang yang sama dan bandingkan dengan uji McNemar eksak
+\State \Return $G$ dan SK 95\%
+\end{algorithmic}
+\end{algorithm}
+
+\section{Metrik Evaluasi}
+\label{sec:metrics}
+
+Misalkan $y_i$\label{sym:y} adalah label manual dan $\hat{y}_i$ prediksi model untuk potongan $i$, dan $n_g$ adalah jumlah potongan pada kelompok $g$. Akurasi kelompok adalah
+\begin{equation}
+\mathrm{Acc}_g = \frac{1}{n_g} \sum_{i \in g} \mathbb{1}\left[\hat{y}_i = y_i\right],
+\label{eq:acc}
+\end{equation}
+dengan $\mathbb{1}[\cdot]$ bernilai 1 bila pernyataan di dalamnya benar dan 0 bila salah. Kesenjangan didefinisikan sebagai
+\begin{equation}
+G = \mathrm{Acc}_{\mathrm{Gelap}} - \mathrm{Acc}_{\mathrm{Gelap\text{-}Sedang}},
+\label{eq:gap}
+\end{equation}
+sehingga $G > 0$ berarti model lebih akurat pada kelompok Gelap dan $G < 0$ berarti model lebih akurat pada kelompok Gelap-Sedang. Kesenjangan ini tetap menjadi ukuran utama pada ketiga iterasi agar hasilnya dapat dibandingkan. $G$ hanya memakai kelompok Gelap dan Gelap-Sedang karena keduanya ada pada ketiga iterasi dan masing-masing berisi lebih dari 140 potongan pada iterasi kedua, sedangkan kelompok Gelap-Terang hanya berisi 24 potongan berlabel. Dengan 185 dan 149 potongan, selisih akurasi terkecil yang dapat dideteksi dengan daya uji 80\% adalah sekitar 0,15 bila potongan dianggap saling bebas, dan lebih besar lagi karena potongan berkelompok menurut waktu dan orang. Iterasi kedua juga memiliki kelompok Gelap-Terang ($150 \le s < 190$), sehingga dihitung pula $G_T = \mathrm{Acc}_{\mathrm{Gelap}} - \mathrm{Acc}_{\mathrm{Gelap\text{-}Terang}}$\label{sym:GT} sebagai ukuran pendukung. Kelompok Gelap-Terang pada iterasi kedua sangat kecil sehingga $G_T$ dibaca dengan sangat hati-hati. Akurasi kelompok terburuk adalah $\min_g \mathrm{Acc}_g$, yaitu kinerja pada kelompok yang paling dirugikan \citep{sagawa2020dro}. Ukuran ini melengkapi kesenjangan karena dua model dapat memiliki kesenjangan yang sama tetapi tingkat kinerja yang sangat berbeda. Sebagai ukuran pendukung juga dihitung laju salah dibaca Marah, yaitu proporsi potongan yang labelnya bukan Marah tetapi diprediksi Marah, per kelompok. Ukuran ini menangkap kesalahan yang paling merugikan bagi orang yang dinilai, karena sistem yang keliru membaca seseorang sebagai marah memberi kesan yang salah tentang orang tersebut. Laju ini selalu dibaca bersama presisi, \textit{recall}, dan F1 kelas Marah, karena model yang jarang memprediksi Marah otomatis memiliki laju yang rendah. Untuk memisahkan perbaikan yang sebenarnya dari sekadar berkurangnya prediksi Marah, kedua model juga dibandingkan pada titik operasi yang sama. Pada perbandingan ini, prediksi Marah HSEmotion dibatasi pada jumlah yang sama dengan model pembanding, dengan mempertahankan potongan yang probabilitas Marah-nya paling tinggi dan memberi potongan lainnya kelas dengan probabilitas tertinggi kedua. Ukuran ini ditambahkan setelah hasil awal iterasi kedua dilihat, sehingga diperlakukan sebagai analisis tambahan, bukan ukuran yang ditetapkan di muka.
+
+Tesis ini memiliki dua perbandingan utama. Untuk pertanyaan keadilan, perbandingan utamanya adalah HSEmotion dibanding model inklusif pada kesenjangan $G$. Untuk pengembangan model, perbandingan utamanya adalah akurasi keseluruhan model inklusif dibanding HSEmotion, yang menjadi kriteria keberhasilan iterasi ketiga (\S\ref{sec:iteration3}). Perbandingan lain, yaitu antar-komponen, per kelompok, per kelas, laju salah dibaca Marah, dan uji kepekaan, diperlakukan sebagai eksploratif dan tidak dikoreksi untuk perbandingan berganda. Sebagai uji kepekaan terhadap keandalan label, hasil utama juga dihitung ulang pada potongan yang label mayoritasnya diberikan oleh paling sedikit tiga anotator. Sebagai acuan kesepakatan manusia, label setiap anotator dibandingkan dengan label mayoritas yang jelas dari anotator lain pada potongan yang sama, dengan syarat paling sedikit dua label lain tersedia.
+
+Untuk kelas $k$\label{sym:F1}, presisi $P_k$ adalah proporsi prediksi kelas $k$ yang benar, \textit{recall} $R_k$ adalah proporsi potongan berlabel $k$ yang diprediksi benar, dan $F1_k = 2P_kR_k/(P_k+R_k)$. F1 makro adalah rata-rata $F1_k$ atas kelas, sehingga setiap kelas berbobot sama tanpa memandang jumlah sampelnya. Untuk keseluruhan sampel rata-rata diambil atas lima kelas, sedangkan untuk tiap kelompok rata-rata diambil atas kelas yang ada pada kelompok tersebut. \textit{Recall} per kelas di dalam tiap kelompok dipakai untuk memeriksa apakah kesenjangan hanya disebabkan oleh komposisi kelas yang berbeda antar-kelompok. Perubahan akibat suatu intervensi ditulis $\Delta$\label{sym:Delta}, misalnya $\Delta G = G_{\mathrm{CLAHE}} - G_{\mathrm{asli}}$, dan selisih kesenjangan dua model ditulis $G_{\mathrm{HSEmotion}} - G_{\mathrm{ArcFace+LR}}$.
+
+\section{Prosedur Statistik Iterasi 1}
+\label{sec:fairness-methods}
+
+Pada iterasi pertama, ketiga RQ dievaluasi pada subset 135 potongan yang sama. Analisis kesenjangan adalah analisis ulang atas prediksi yang sudah tersimpan. Tidak ada model yang dilatih atau dijalankan ulang, dan tidak ada label atau berkas prediksi yang diubah. Analisis kesenjangan antar-kelompok membaca prediksi HSEmotion dan ArcFace dengan LR dari perbandingan klasifier, sedangkan analisis kesenjangan CLAHE membaca prediksi pada potongan asli dan potongan CLAHE dari uji CLAHE. Keduanya dapat direproduksi dengan \texttt{tools/\allowbreak analyze\_fairness\_135.py} dan \texttt{tools/\allowbreak analyze\_clahe\_fairness\_135.py}, dan keluarannya identik pada setiap jalan.
+
+\subsection{Dua Versi Pengelompokan}
+
+Pada perbandingan klasifier awal, kelompok kecerahan hanya tersedia untuk 78 dari 135 potongan karena diambil dari berkas fitur titik-fitur yang hanya mencakup 85 potongan. Analisis kesenjangan menerapkan fungsi yang sama pada potongan asli untuk seluruh 135 potongan. Hasilnya sama dengan ke-78 kelompok yang sudah ada pada setiap potongan, dan menghasilkan 89 potongan Gelap dan 46 Gelap-Sedang. \reviewhighlight{Pengelompokan penuh (135 potongan) dipakai sebagai analisis utama, dan pengelompokan tervalidasi (78 potongan, Gelap 46 dan Gelap-Sedang 32) dipakai sebagai pemeriksaan stabilitas.} Setiap angka dalam Bab~\ref{chap:results} menyebut pengelompokan yang dipakainya. CLAHE tidak memindahkan potongan antar-kelompok karena kelompok dihitung dari potongan asli.
+
+\subsection{Selang Kepercayaan}
+
+SK 95\% dihitung dengan \textit{bootstrap} berkelompok. Sebanyak 16 blok waktu diambil ulang dengan pengembalian sebanyak $B = 2.000$\label{sym:B} kali, dan persentil ke-2,5 dan ke-97,5 diambil sebagai batas selang. Gagasan mengambil ulang blok observasi yang berurutan berasal dari \textit{block bootstrap} \citep{kunsch1989jackknife}. Varian yang dipakai di sini lebih sederhana, yaitu blok tetap yang tidak tumpang-tindih dengan panjang heuristik tiga \textit{frame}. Pengelompokan ini hanya mengatasi ketergantungan antar-\textit{frame} yang berdekatan dan tidak mengendalikan kemunculan ulang orang yang sama pada bagian rekaman yang berjauhan (\S\ref{sec:leakage}). Untuk ukuran yang membandingkan dua kelompok atau dua kondisi, kedua sisi dihitung pada sampel \textit{bootstrap} yang sama sehingga perbandingannya berpasangan. F1 makro dilaporkan tanpa SK.
+
+\subsection{Uji Signifikansi}
+
+Dua model atau dua kondisi pada potongan yang sama dibandingkan dengan uji McNemar eksak \citep{mcnemar1947note}. Misalkan $b$\label{sym:bc} adalah jumlah potongan yang hanya benar pada kondisi pertama dan $c$ jumlah potongan yang hanya benar pada kondisi kedua. Uji ini menghitung nilai $p$ binomial dua sisi untuk hipotesis bahwa $b$ dan $c$ berasal dari peluang yang sama. \citet{dietterich1998approximate} merekomendasikan uji ini untuk membandingkan dua klasifier yang masing-masing dijalankan sekali. Hasil yang tidak signifikan berarti tidak ada perbedaan yang terdeteksi, bukan bahwa kedua kondisi setara. Pada perbandingan klasifier awal, asosiasi antara kelompok kecerahan dan benar atau salahnya prediksi juga diuji dengan uji eksak Fisher, yang menghasilkan rasio odds (OR\label{abbr:OR}). Asosiasi yang signifikan pada sampel ini bukan bukti sebab-akibat.
+
+\subsection{Batasan Analisis}
+
+Uji per kelompok dan seluruh perbandingan antar-kelompok tidak dikoreksi untuk perbandingan berganda, sehingga diperlakukan sebagai eksploratif. Pada iterasi pertama, prediksi yang dianalisis sudah ada sebelum RQ dirumuskan. HSEmotion dipakai apa adanya, sedangkan prediksi ArcFace dengan LR berasal dari validasi silang, sehingga kedua model tidak dievaluasi dengan protokol yang sama. Kelompok Gelap-Sedang hanya berisi 46 potongan, sehingga daya uji per kelompok rendah dan hanya perbedaan yang besar yang dapat terdeteksi.
+
+\section{Uji Pelabelan Ulang}
+\label{sec:protocol-b}
+
+Uji pelabelan ulang menanyakan seberapa peka hasil evaluasi terhadap pelabelan ulang dan penyaringan kualitas gambar. Seluruh 227 potongan dilabel ulang oleh anotator kedua, yaitu orang yang berbeda dari anotator putaran pertama dan juga bukan penulis, pada proyek Label Studio terpisah. Label putaran pertama, prediksi model, dan nama model tidak ditampilkan. Setiap tugas menampilkan potongan asli di samping salinan yang diperbesar dan diberi 42 titik-fitur alis (titik 17 sampai 26), mata (36 sampai 47), dan mulut (48 sampai 67), beserta statusnya, yaitu diperiksa manusia (21 potongan), usulan otomatis yang belum diperiksa (131), atau tidak tersedia (75). Titik-fitur hanya membantu anotator memperhatikan alis, mata, dan mulut, sedangkan label tetap penilaian manusia atas wajah. Pilihan labelnya adalah Netral, Senang, Sedih, Terkejut, Takut, Marah, Jijik, dan Ambigu. Ambigu dipakai bila ciri wajah tidak cukup terlihat karena resolusi rendah, buram, pose, atau oklusi. Anotator juga dapat mencatat tingkat keyakinan dan apakah tumpang-susun titik-fitur dapat dipakai. Satu potongan dianotasi dua kali dengan nilai yang sama, dan anotasi terakhir yang dipakai. Rincian antarmuka dan instruksi anotasi ada pada Lampiran~\ref{app:anotasi}.
+
+Sebanyak 148 potongan berlabel Ambigu disimpan tetapi tidak dipakai untuk pelatihan maupun evaluasi. Dua potongan lain tidak memiliki \textit{embedding} ArcFace, dan kelas Takut (2) serta Jijik (3) dikeluarkan oleh aturan minimal lima sampel per kelas. Hasilnya adalah 72 potongan dalam empat kelas, yaitu Senang 30, Netral 23, Terkejut 12, dan Sedih 7, dengan 46 potongan Gelap dan 26 Gelap-Sedang. Tabel~\ref{tab:derivasi-dataset} membandingkan derivasi kedua protokol, dan distribusi label kedua putaran dibandingkan pada Bab~\ref{chap:results} (Gambar~\ref{fig:analisis-anotasi}).
+
+\begin{table}[htbp]
+\centering
+\caption{Derivasi dataset kedua protokol.}
+\label{tab:derivasi-dataset}
+\small
+\begin{tabular}{lrr}
+\toprule
+Langkah & evaluasi lima kelas & uji pelabelan ulang \\
+\midrule
+Potongan berlabel & 227 & 227 \\
+Dikeluarkan, Ambigu & 83 & 148 \\
+Dikeluarkan, kelas jarang & 3 (Marah 1, Jijik 2) & 5 (Takut 2, Jijik 3) \\
+Dikeluarkan, tanpa \textit{embedding} ArcFace & 6 & 2 \\
+\midrule
+Potongan yang dievaluasi & 135 & 72 \\
+Jumlah kelas & 5 & 4 \\
+Gelap / Gelap-Sedang & 89 / 46 & 46 / 26 \\
+Putaran label & pertama & kedua \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize Derivasi dataset untuk kedua protokol evaluasi. Keduanya berangkat dari 227 potongan yang sama tetapi memakai putaran label yang berbeda.}
+\end{table}
+
+
+
+Klasifier dilatih ulang dengan pengaturan yang sama seperti pada perbandingan klasifier, yaitu \textit{embedding} ArcFace yang sudah ada, LR dengan regularisasi L2 dan bobot kelas seimbang, serta validasi silang lima lipatan atas 14 blok waktu dengan \textit{seed} 42. Pengelompokan, metrik, \textit{bootstrap}, dan uji McNemar sama dengan \S\ref{sec:fairness-methods}. Untuk memisahkan pengaruh label baru dari pengaruh model, prediksi HSEmotion dan prediksi ArcFace dengan LR dari evaluasi lima kelas juga dinilai ulang terhadap label putaran kedua pada 70 potongan yang sama, tanpa inferensi atau pelatihan ulang. Seluruh keluaran dapat direproduksi dengan \texttt{tools/\allowbreak exp012/\allowbreak train\_eval\_round2.py}.
+
+Putaran kedua juga dilabel oleh satu anotator, sehingga tidak ada ukuran kesepakatan di dalam putaran ini, dan 74\% anotasinya bertingkat keyakinan rendah. Karena kedua putaran dilabel oleh dua orang yang berbeda, perbandingan label keduanya sekaligus menjadi gambaran kasar kesepakatan antara dua anotator. Pengecualian potongan Ambigu tidak acak karena yang tersisa cenderung wajah yang lebih jelas.
+
+\section{Titik-Fitur Wajah sebagai Cabang Desain Iterasi 1}
+\label{sec:methodology-landmarks}
+
+Dalam kerangka DSRM, titik-fitur wajah adalah cabang desain yang dicoba pada iterasi pertama lalu dihentikan. Gagasannya adalah memakai titik-fitur di sekitar alis, mata, dan mulut, baik sebagai alat bantu bagi anotator maupun sebagai fitur untuk model ekspresi. Cabang ini melewati aktivitas desain (usulan titik otomatis dan pemeriksaan manusia di CVAT), demonstrasi (tampilan titik-fitur pada pelabelan ulang uji pelabelan ulang), dan evaluasi (model dasar titik-fitur pada gambar uji). Hasil evaluasinya tidak cukup kuat untuk dilanjutkan sebagai bagian dari pendekatan yang diuji, sehingga iterasi kedua memperbaiki label dengan cara lain, yaitu dengan banyak anotator. Bagian ini melaporkan cabang tersebut apa adanya.
+
+\subsection{Ekstraksi Kedua}
+\label{sec:papuan-v2}
+
+Ekstraksi kedua dari rekaman yang sama, dengan pengambilan sampel 2 \textit{frame} per detik dan batas 250 \textit{frame}, menghasilkan 645 potongan wajah beserta salinan hasil CLAHE. Kumpulan ini memuat seluruh 227 potongan lama sebagai berkas yang identik, sehingga bukan populasi yang terpisah. Penyaringan kualitas pada ekstraksi yang lebih luas menyisakan 668 dari 3.413 wajah terdeteksi (Gambar~\ref{fig:corong-data}b). Sebanyak 150 potongan dari kumpulan 645 potongan diberi label emosi oleh satu anotator dalam uji coba anotasi, tetapi label tersebut tidak dipakai untuk menjawab RQ mana pun, dan rencana anotator kedua tidak dilanjutkan.
+
+Atas arahan dosen pembimbing, target anotasi uji coba ini kemudian diubah dari label emosi menjadi titik-fitur wajah. Perubahan ini hanya menyangkut uji coba tersebut, sedangkan arah penelitian tesis tetap FER. Konvensi yang dipakai adalah 68 titik ibug-300W. Koordinat awal diusulkan otomatis oleh model \texttt{landmark\_3d\_68} milik InsightFace, lalu dimuat ke CVAT\label{abbr:CVAT} (\textit{Computer Vision Annotation Tool}) lokal untuk diperiksa. Nama titik diubah dari pengenal generik menjadi nama anatomis tanpa menggeser koordinat.
+
+\subsection{Evaluasi Titik-Fitur}
+
+Pemeriksaan manusia sudah selesai untuk 64 gambar, yaitu 24 gambar uji coba awal dan 40 gambar uji coba kalibrasi, semuanya oleh penulis sebagai satu-satunya peninjau. Gambar~\ref{fig:titik-fitur-nyata} memperlihatkan satu hasil pemeriksaan pada potongan aslinya. Gambar~\ref{fig:titik-fitur} memperlihatkan usulan otomatis, hasil pemeriksaan manusia, dan perbandingan keduanya, semuanya digambar hanya dari koordinat.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.45\textwidth]{figures/sensor/titik_fitur_diperiksa}
+\caption{Titik-fitur hasil pemeriksaan pada potongan asli.}
+\label{fig:titik-fitur-nyata}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{0.32\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/landmark-usulan-68-titik}
+\caption{Usulan otomatis}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.32\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/landmark-diperiksa-manusia}
+\caption{Hasil pemeriksaan manusia}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.29\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/landmark-usulan-vs-diperiksa}
+\caption{Usulan dan hasil pemeriksaan}
+\end{subfigure}
+\caption{Titik-fitur usulan dibandingkan dengan hasil pemeriksaan.}
+\label{fig:titik-fitur}
+\end{figure}
+
+Dari 64 gambar ini dibuat satu pembagian latih, validasi, dan uji (45, 11, dan 8 gambar, \textit{seed} 400), dikelompokkan berdasarkan kedekatan nomor \textit{frame} karena tidak ada identitas subjek. Dua model dasar dilatih pada potongan asli. Model pertama adalah model rerata-bentuk (\textit{mean-shape}) yang mengabaikan isi piksel dan berfungsi sebagai batas bawah. Model kedua adalah regresi Ridge pada 1.024 fitur piksel \textit{grayscale} berukuran $32\times32$ yang memprediksi ke-68 titik sekaligus. \reviewhighlight{Pada 8 gambar uji, regresi Ridge tidak lebih baik daripada model rerata-bentuk.} Rata-rata galatnya 39,99 piksel berbanding 40,11 piksel, dan Gambar~\ref{fig:ridge-vs-meanshape} menunjukkan bahwa galat keduanya hampir sama pada setiap gambar uji. Model Ridge yang sama juga memberi galat yang hampir sama pada versi CLAHE dari gambar uji. Hasil ini hanya menunjukkan bahwa model tersebut belum memanfaatkan isi piksel, dan bukan bukti bahwa model titik-fitur yang benar-benar belajar dari piksel akan tahan terhadap CLAHE.
+
+
+Titik-fitur dari jalur ini dipakai kembali pada uji pelabelan ulang hanya sebagai alat bantu visual bagi anotator. Yang belum ada adalah peninjau kedua, statistik kesepakatan antar-peninjau, cakupan pemeriksaan di atas 64 dari 645 gambar, dan model berbasis piksel yang terbukti lebih baik daripada rerata-bentuk. Tidak ada hasil pada Bab~\ref{chap:results} yang bergantung pada jalur ini.
+
+\section{Kebocoran Identitas Subjek}
+\label{sec:leakage}
+
+Data tidak memiliki kolom yang menandai potongan mana yang menunjukkan orang yang sama. Pengelompokan blok waktu tiga \textit{frame} berasumsi bahwa \textit{frame} yang berdekatan lebih mungkin menunjukkan orang yang sama dalam pose yang hampir sama. Asumsi ini masuk akal untuk rekaman satu kamera, tetapi bukan jaminan. Karena seluruh potongan berasal dari segmen rekaman yang pendek (\S\ref{sec:frame-sampling}), orang yang sama sangat mungkin muncul pada blok yang berbeda, dan tidak ada tahap dalam \textit{pipeline} saat ini yang mendeteksi hal tersebut. Batasan yang sama berlaku untuk pelatihan ulang uji pelabelan ulang, yang hanya memiliki 14 blok. Akibatnya, akurasi validasi silang ArcFace dengan LR dapat terlalu optimistis, karena model dapat mengenali orang yang sama alih-alih ekspresinya. Hal ini disebutkan kembali pada Bab~\ref{chap:results} di tempat angka yang bersangkutan dilaporkan.
+
+\section{Kegiatan Anotasi}
+\label{sec:annotation-overview}
+
+Penelitian ini memuat empat kegiatan anotasi. Seluruhnya menilai tampilan wajah, bukan emosi yang sebenarnya dirasakan orang yang bersangkutan.
+
+Kegiatan pertama menghasilkan label utama iterasi pertama. Satu anotator, yang bukan penulis, memberi setiap dari 227 potongan satu dari delapan pilihan label melalui alat web lokal. Alat ini menampilkan potongan bersama prediksi dan tingkat keyakinan HSEmotion, lalu menyimpan label, prediksi model, keyakinan, dan waktu pelabelan ke dalam satu tabel. Label ini menjadi acuan evaluasi lima kelas. Alat tersebut tidak tersimpan di repositori, sehingga antarmukanya tidak dapat ditampilkan.
+
+
+Kegiatan kedua adalah uji pelabelan ulang. Anotator kedua, yang berbeda dari anotator pertama dan juga bukan penulis, melabel ulang ke-227 potongan di Label Studio tanpa melihat label lama maupun prediksi model. Setiap tugas menampilkan potongan asli di samping salinan yang diberi titik-fitur sebagai alat bantu, dan anotator juga mencatat tingkat keyakinan serta apakah titik-fitur dapat dipakai (Gambar~\ref{fig:label-studio}). Keluarannya adalah label putaran kedua yang kemudian dipakai untuk melatih ulang dan menilai ulang model pada uji pelabelan ulang. Kedua anotator iterasi pertama mengikuti ketentuan yang sama dengan iterasi kedua (\S\ref{sec:it2-annotation}), disesuaikan dengan alat yang dipakai pada setiap putaran.
+\begin{enumerate}
+  \item Satu putaran dikerjakan oleh satu orang, dan anotator menyelesaikan seluruh 227 potongan.
+  \item Gambar wajah dirahasiakan, sehingga anotator tidak boleh menyimpan, memotret layar, atau membagikan gambar.
+  \item Anotator menilai sendiri tanpa berdiskusi dengan orang lain, dan menilai tampilan wajah, bukan menebak perasaan orang tersebut.
+  \item Setiap potongan diberi satu label ekspresi yang dominan, dan Ambigu dipilih bila ekspresi tidak dapat dinilai dengan yakin.
+  \item Pada putaran kedua, label lama dan prediksi model tidak ditampilkan, dan titik-fitur hanya dipakai untuk membantu melihat alis, mata, dan mulut, bukan untuk memutuskan label. Pada putaran pertama, alat pelabelan menampilkan prediksi HSEmotion (\S\ref{sec:root-cause}).
+\end{enumerate}
+
+Kegiatan ketiga adalah pemeriksaan titik-fitur wajah pada cabang desain iterasi pertama. Penulis memeriksa 68 titik usulan InsightFace pada 64 gambar di CVAT dan menggeser titik yang keliru (Gambar~\ref{fig:cvat}). Keluarannya adalah koordinat titik terperiksa, yang dipakai sebagai alat bantu visual pada uji pelabelan ulang dan sebagai data model dasar titik-fitur.
+
+Kegiatan keempat adalah anotasi banyak penilai pada iterasi kedua melalui alat anotasi daring yang dibangun untuk penelitian ini (\S\ref{sec:it2-annotation}). Setiap anotator menilai 360 potongan tanpa melihat prediksi model, dengan memberi label ekspresi, nilai warna kulit Monk, atau tanda kegagalan teknis. Label dari beberapa anotator kemudian diolah menjadi label mayoritas, ukuran kesepakatan, penanda risiko, dan validasi proksi kecerahan.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/sensor/labelstudio_daftar_tugas}
+\caption{Daftar tugas dengan status titik-fitur setiap potongan}
+\end{subfigure}
+
+\vspace{4pt}
+\begin{subfigure}[t]{\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/sensor/labelstudio_tugas_dengan_titik}
+\caption{Satu tugas: potongan asli, salinan bertitik-fitur, delapan pilihan label, dan tingkat keyakinan}
+\end{subfigure}
+\caption{Antarmuka Label Studio pada uji pelabelan ulang.}
+\label{fig:label-studio}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/sensor/cvat_anotasi_68_titik}
+\caption{Kerangka 68 titik pada satu potongan}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/sensor/cvat_label_anatomis}
+\caption{Nama anatomis setiap titik}
+\end{subfigure}
+\caption{Antarmuka CVAT pada pemeriksaan titik-fitur.}
+\label{fig:cvat}
+\end{figure}
+
+\section{Akar Masalah Iterasi 1}
+\label{sec:root-cause}
+
+Sesuai alur DSRM, hasil evaluasi iterasi pertama (Bab~\ref{chap:results}) tidak langsung dijadikan kesimpulan akhir. Hasil itu diperiksa kembali untuk menemukan bagian desain yang paling mungkin membuat kesimpulannya rapuh. Pemeriksaan ini menemukan enam akar masalah.
+\begin{enumerate}
+  \item \textbf{Label dari satu anotator}: Setiap putaran label iterasi pertama dibuat oleh satu orang, sehingga tidak ada ukuran kesepakatan di dalam putaran dan tidak dapat dibedakan apakah kesalahan model adalah kesalahan model atau perbedaan tafsir label. Uji pelabelan ulang memperlihatkan betapa besarnya pengaruh label. Pelabelan ulang oleh orang lain menaikkan jumlah Ambigu dari 83 menjadi 148 potongan, dan label kedua orang tersebut hanya sama pada 58,8\% potongan yang dapat dibandingkan.
+  \item \textbf{Prediksi model terlihat saat melabel}: Alat pelabelan putaran pertama menampilkan prediksi dan tingkat keyakinan HSEmotion di samping potongan. Label yang dibuat sambil melihat tebakan model dapat tertarik ke arah tebakan tersebut, sehingga HSEmotion sebagian dinilai terhadap label yang dipengaruhi oleh dirinya sendiri. Ke-227 potongan juga dilabel dalam sekitar 45 menit, atau sekitar 12 detik per potongan.
+  \item \textbf{Sampel kecil dari segmen rekaman yang pendek}: Ke-227 potongan, termasuk 135 potongan yang dievaluasi, berasal dari 55 \textit{frame} pada satu rekaman, dengan hanya 46 potongan Gelap-Sedang. Orang yang sama kemungkinan besar muncul berulang kali, sehingga ukuran sampel efektifnya lebih kecil daripada jumlah potongannya.
+  \item \textbf{Proksi kecerahan belum divalidasi}: Kelompok dibentuk dari kecerahan piksel tanpa pembanding penilaian manusia, sehingga belum diketahui apakah kelompok tersebut mencerminkan warna kulit atau hanya pencahayaan adegan.
+  \item \textbf{Kebocoran identitas pada validasi silang}: Blok waktu tiga \textit{frame} tidak mencegah orang yang sama muncul pada lipatan latih dan lipatan uji (\S\ref{sec:leakage}). Karena \textit{embedding} ArcFace merekam identitas, akurasi ArcFace dengan LR dapat terlalu optimistis.
+  \item \textbf{Urutan kanal warna masukan HSEmotion}: Audit \textit{pipeline} pada awal iterasi kedua menemukan bahwa HSEmotion menerima citra BGR, padahal model ini mengharapkan RGB (\S\ref{sec:pipeline-components}).
+\end{enumerate}
+Akar masalah pertama sampai kelima ditangani dengan desain ulang data, label, dan prosedur validasi pada iterasi kedua, termasuk menyembunyikan prediksi model dari anotator. Akar masalah keenam ditangani dengan menghitung ulang seluruh prediksi HSEmotion dengan masukan RGB pada kedua iterasi.
+
+\section{Desain Ulang Iterasi 2}
+\label{sec:iteration2}
+
+Gambar~\ref{fig:arsitektur-it2} merangkum arsitektur iterasi kedua. Hampir semua tahap dirancang ulang, kecuali konfigurasi CLAHE dinamis, dan rinciannya dijelaskan pada subbagian berikut.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/ilustrasi/arsitektur_iterasi_2}
+\caption{Arsitektur iterasi kedua.}
+\label{fig:arsitektur-it2}
+\end{figure}
+
+\subsection{Data Perluasan}
+\label{sec:it2-data}
+
+Iterasi kedua memakai dua rekaman, dan rekaman pertamanya adalah rekaman yang sama dengan iterasi pertama, tetapi kali ini seluruh durasinya, sekitar 96 menit, diambil sampelnya. Rekaman kedua adalah rekaman acara masyarakat lain berdurasi sekitar 21 menit dengan 37.911 \textit{frame} pada 29,97 \textit{frame} per detik. Kedua rekaman diambil sampelnya setiap dua detik (0,5 \textit{frame} per detik), menghasilkan 2.881 dan 632 \textit{frame}. Gambar~\ref{fig:ilus-it2} merangkum seluruh tahap dari rekaman sampai 670 potongan yang dianotasi.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/ilustrasi/it2_rantai_data}
+\caption{Rantai data iterasi kedua.}
+\label{fig:ilus-it2}
+\end{figure}
+
+Wajah dideteksi dengan pendeteksi yang sama seperti iterasi pertama, yaitu \texttt{buffalo\_l} pada resolusi masukan 640$\times$640, dan dipotong dengan bantalan 20\%. Berbeda dengan iterasi pertama, setiap wajah kini melewati penyaringan kualitas. Wajah dipertahankan bila variansi Laplacian lebih dari 75, sisi terpendeknya paling sedikit 60 piksel, skor kefrontalan dari titik-fitur paling sedikit 0,4, dan alis, mata, serta mulut tidak terpotong oleh tepi gambar. Dari 9.075 wajah terdeteksi, 2.410 lolos penyaringan dan tersimpan. Kelompok kecerahan dihitung dengan skor dan ambang yang sama seperti iterasi pertama (Algoritma~\ref{alg:kecerahan}), ditambah kelompok Gelap-Terang untuk $150 \le s < 190$. Potongan dengan $s \ge 190$ hanya dua buah dan dikeluarkan.
+
+Potongan yang hampir identik dideteksi dengan \textit{difference hash} dan diperiksa secara manual. Sebanyak 90 potongan dikeluarkan, yaitu 60 pengulangan yang hampir identik, 9 potongan yang tumpang-tindih dengan potongan berlabel dari iterasi pertama, dan 21 potongan yang keunikannya tidak dapat dipastikan. Tersisa 2.320 kandidat, yaitu 1.769 Gelap, 494 Gelap-Sedang, dan 57 Gelap-Terang.
+
+Agar beban setiap anotator sekitar satu jam, dipilih 720 potongan yang lebih seimbang antar-kelompok, yaitu seluruh 57 potongan Gelap-Terang, 300 Gelap-Sedang, dan 363 Gelap, dengan pengambilan sampel acak per kelompok (\textit{seed} 20261203). Lima puluh potongan uji coba yang sudah dipilih sebelumnya selalu disertakan. Komposisi ini sengaja tidak mengikuti proporsi alami rekaman, yang didominasi kelompok Gelap, supaya kelompok yang lebih terang memiliki cukup potongan untuk dibandingkan.
+
+Sebelum anotasi dimulai, wajah tokoh publik dan wajah yang tampak di dalam foto atau poster dikeluarkan, karena keduanya bukan wajah peserta acara. Untuk itu, \textit{embedding} ArcFace ke-720 potongan dikelompokkan dengan \textit{single linkage} pada kemiripan kosinus paling sedikit 0,45. Penulis memeriksa lembar kontak setiap kelompok secara visual dan menandai kelompok yang berisi tokoh publik atau wajah di dalam foto. Pengenalan identitas ini dilakukan oleh penulis, bukan oleh model. Sebanyak 50 potongan dikeluarkan, yaitu 22 potongan tokoh publik dan 28 potongan wajah di dalam foto. Pengecualian ini paling banyak mengenai kelompok yang lebih terang, yaitu 33 potongan Gelap-Sedang dan 11 Gelap-Terang, dibanding 6 potongan Gelap. Hasil akhirnya adalah 670 potongan, yaitu 357 Gelap, 267 Gelap-Sedang, dan 46 Gelap-Terang.
+
+\subsection{Alat Anotasi Daring}
+\label{sec:it2-annotation}
+
+Anotasi dikumpulkan dengan alat anotasi daring yang dibangun untuk penelitian ini. Setiap anotator mendapat akun tersendiri dengan nama pengguna dan PIN enam digit. Pada login pertama, anotator membaca penjelasan singkat tentang penelitian, mengisi data diri, dan menyatakan persetujuan, termasuk kesediaan menjaga kerahasiaan gambar wajah. Penjelasan tersebut sengaja tidak menyebut hipotesis penelitian, kelompok kecerahan, maupun asal rekaman, agar penilaian anotator tidak terpengaruh. Anotator kemudian membaca petunjuk singkat berisi cara menilai dan definisi delapan label.
+
+Potongan ditampilkan satu per satu tanpa prediksi model, tanpa kelompok kecerahan, dan tanpa nama berkas asli. Untuk setiap potongan, anotator memilih satu dari delapan label ekspresi (Marah, Jijik, Takut, Senang, Sedih, Terkejut, Netral, dan Ambigu) dan satu nilai warna kulit pada skala Monk dari 1 (paling terang) sampai 10 (paling gelap) \citep{monk2023mst}, atau tanda tidak dapat dinilai. Bila gambar tidak dapat dinilai, anotator memilih satu dari lima alasan kegagalan teknis tanpa mengisi ekspresi dan warna kulit. Catatan bebas bersifat opsional, dan setiap pilihan langsung tersimpan di \textit{server}, beserta riwayat setiap penyimpanan.
+
+Dari 360 potongan pada setiap akun, 47 potongan pertama adalah potongan kalibrasi yang sama untuk semua anotator, dalam urutan acak per anotator. Sisanya, 313 potongan, diambil dari 623 potongan lain dengan jendela berurutan atas satu urutan acak tetap, sehingga setiap potongan dinilai oleh beberapa anotator yang berbeda. Anotator direkrut dari lingkungan keluarga dan komunitas daring penulis.
+
+Anotator dipilih dengan kriteria yang sederhana, yaitu bersedia berpartisipasi dan menyetujui pernyataan kerahasiaan, mampu membaca petunjuk berbahasa Indonesia, memiliki perangkat dengan akses internet, dan tidak terlibat dalam penelitian ini sehingga tidak mengetahui hipotesisnya. Tidak ada syarat keahlian, karena yang dinilai adalah tampilan ekspresi sehari-hari. Pendekatan ini sejalan dengan dataset FER dari data tak terkendali yang memakai banyak penilai bukan ahli lalu mengukur keandalan labelnya secara statistik, misalnya RAF-DB yang setiap citranya dinilai oleh sekitar 40 penilai \citep{li2017reliable}. Kesepakatan dalam tesis ini diukur dengan \textit{Krippendorff's alpha} (\S\ref{sec:it2-labels}). Latar belakang anotator tidak dibatasi, tetapi dicatat, karena latar belakang penilai dapat memengaruhi cara membaca ekspresi wajah dari kelompok lain.
+
+Ketentuan bagi anotator ditetapkan sebelum anotasi dan ditampilkan di alat anotasi.
+\begin{enumerate}
+  \item Satu akun dipakai oleh satu orang, dan anotator menyelesaikan seluruh 360 potongan dalam akunnya.
+  \item Anotator menyatakan bersedia berpartisipasi dan mengizinkan data diri serta labelnya disimpan untuk penelitian.
+  \item Gambar wajah dirahasiakan, sehingga anotator tidak boleh menyimpan, memotret layar, atau membagikan gambar.
+  \item Anotator menilai sendiri tanpa berdiskusi dengan anotator lain, dan menilai tampilan wajah, bukan menebak perasaan orang tersebut.
+  \item Hasil setiap anotator ditinjau kualitasnya sebelum dipakai (\S\ref{sec:it2-qc}), dan hal ini diumumkan sejak awal agar anotator tidak mengisi asal-asalan.
+\end{enumerate}
+
+Tabel~\ref{tab:profil-anotator} merangkum profil enam anotator yang hasilnya dipakai. Profil hanya dilaporkan secara agregat, tanpa nama atau data pribadi perorangan. Seluruh anotator menyatakan jarang atau tidak pernah berinteraksi dengan masyarakat Papua, dan lima dari enam berasal dari Jawa. Dengan demikian, label iterasi kedua adalah penilaian orang dari luar kelompok yang wajahnya dinilai.
+
+\begin{table}[htbp]
+\centering
+\caption{Profil anotator iterasi kedua.}
+\label{tab:profil-anotator}
+\small
+\begin{tabular}{llr}
+\toprule
+Aspek & Kategori & Jumlah \\
+\midrule
+Rentang usia & 18 sampai 24 tahun & 2 \\
+ & 25 sampai 34 tahun & 3 \\
+ & 45 sampai 54 tahun & 1 \\
+Jenis kelamin & Perempuan & 3 \\
+ & Laki-laki & 3 \\
+Asal daerah & Jawa & 5 \\
+ & Tidak diisi & 1 \\
+Interaksi dengan masyarakat Papua & Jarang atau tidak pernah & 6 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize Profil agregat enam anotator iterasi 2 yang hasilnya dipakai, dari isian data diri di alat anotasi. Asal daerah adalah isian bebas yang dikelompokkan.}
+\end{table}
+Tiga akun uji dipakai penulis untuk menguji alat dari awal sampai akhir, dan labelnya tidak dipakai dalam analisis.
+
+Arsitektur alat ini diperlihatkan pada Gambar~\ref{fig:arsitektur-anotasi}, dengan anotator dan peneliti yang mengakses alat lewat peramban melalui HTTPS. Satu \textit{server} berbasis Python di dalam kontainer menangani login, penugasan potongan, penyimpanan setiap pilihan, dan penanda risiko. Label dan riwayatnya disimpan di basis data SQLite, sedangkan potongan wajah disimpan terpisah dan hanya dapat dibaca. Setelah anotasi ditutup, salinan basis data diambil dan seluruh analisis dihitung di luar \textit{server}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/platform/arsitektur_anotasi}
+\caption{Arsitektur alat anotasi daring.}
+\label{fig:arsitektur-anotasi}
+\end{figure}
+
+Gambar~\ref{fig:alat-anotasi} memperlihatkan alur alat dari sisi anotator, dan Gambar~\ref{fig:alat-admin} memperlihatkan halaman pemantauan peneliti. Masukan alat adalah potongan wajah dengan kode kasus netral (R001 sampai R720), sehingga anotator tidak melihat nama berkas, rekaman asal, maupun kelompok kecerahan. Keluarannya adalah satu baris per anotator dan potongan, berisi label ekspresi, nilai Monk, tanda kegagalan teknis, catatan, waktu simpan, dan jumlah penyimpanan, ditambah tabel riwayat setiap penyimpanan. Halaman pemantauan menampilkan progres, penanda risiko (\S\ref{sec:it2-qc}), dan distribusi label per anotator dan per kelompok kecerahan. Seluruh tangkapan layar pada kedua gambar memakai wajah skematik dan akun contoh, bukan data penelitian (\texttt{figures/\allowbreak src/\allowbreak make\_annotation\_tool\_screens.py}). Pada Gambar~\ref{fig:alat-admin}, akun contoh A03 sengaja dibuat mengisi terlalu cepat dan hampir selalu memilih Sedih, sehingga ditandai berisiko tinggi.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{0.45\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/platform/annot_2_kenalan}
+\caption{Penjelasan penelitian}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.45\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/platform/annot_3_data_diri}
+\caption{Data diri dan persetujuan}
+\end{subfigure}
+
+\vspace{6pt}
+\begin{subfigure}[t]{0.45\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/platform/annot_4_petunjuk}
+\caption{Petunjuk singkat}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.45\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/platform/annot_5_anotasi}
+\caption{Halaman anotasi}
+\end{subfigure}
+\caption{Alur alat anotasi dari sisi anotator.}
+\label{fig:alat-anotasi}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/platform/annot_6_admin}
+\caption{Progres, risiko, dan distribusi keseluruhan}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/platform/annot_7_admin_detail}
+\caption{Rincian satu akun dengan penanda risiko tinggi}
+\end{subfigure}
+\caption{Halaman pemantauan peneliti dengan akun contoh.}
+\label{fig:alat-admin}
+\end{figure}
+
+\subsection{Kontrol Kualitas Anotator}
+\label{sec:it2-qc}
+
+Sebelum dipakai, hasil setiap anotator yang selesai diperiksa dengan empat penanda risiko, yaitu median waktu antar-penyimpanan di bawah tiga detik per potongan, satu label ekspresi atau satu nilai Monk dipakai untuk lebih dari 80\% potongan, kegagalan teknis lebih dari 30\%, dan kesepakatan dengan mayoritas anotator lain di bawah 30\%. Penanda ini adalah alat bantu tinjauan, bukan aturan otomatis. Tujuh anotator menyelesaikan seluruh 360 potongan sebelum anotasi ditutup. Satu anotator dikeluarkan setelah ditinjau karena median waktunya dua detik per potongan, kesepakatannya dengan mayoritas hanya 18\%, dan lebih dari separuh labelnya adalah Sedih. Hasil akhirnya adalah 2.160 label dari enam anotator. Sebanyak 265 potongan dinilai oleh dua anotator, 84 oleh tiga, 274 oleh empat, dan 47 potongan kalibrasi oleh enam anotator. Data anotasi dibekukan setelah alat anotasi ditutup, sehingga tidak ada label yang masuk setelah analisis dimulai.
+
+\subsection{Label Acuan Mayoritas}
+\label{sec:it2-labels}
+
+Label acuan setiap potongan adalah label mayoritas yang jelas. Sebuah potongan dipakai bila paling sedikit dua anotator memberi label ekspresi, tanda kegagalan teknis kurang dari separuh penilaian, dan satu label memperoleh suara lebih banyak daripada label lain mana pun. Potongan dengan mayoritas Ambigu tidak dipakai karena Ambigu bukan kelas ekspresi. Aturan ini menghasilkan 358 potongan dalam tujuh kelas, yaitu Senang 128, Netral 90, Sedih 41, Terkejut 41, Marah 34, Jijik 12, dan Takut 12. Menurut kelompok, terdapat 185 potongan Gelap, 149 Gelap-Sedang, dan 24 Gelap-Terang. Aturan mayoritas yang jelas cenderung mempertahankan potongan yang ekspresinya lebih mudah dikenali, sehingga hasil evaluasi berlaku untuk potongan semacam itu.
+
+Kesepakatan antar-anotator diukur dengan \textit{Krippendorff's alpha} \citep{krippendorff2011alpha}, yang dapat menangani jumlah penilai yang berbeda pada setiap potongan. Alpha nominal dipakai untuk ekspresi dan alpha interval untuk nilai Monk. Implementasinya diperiksa terhadap contoh hitung dalam rujukan tersebut dan memberi nilai yang sama, yaitu 0,743 untuk data nominal dan 0,849 untuk data interval. SK 95\% dihitung dengan 2.000 pengambilan ulang potongan (\textit{seed} 20261203). Nilai Monk juga dipakai untuk memeriksa apakah kelompok kecerahan sejalan dengan warna kulit yang dinilai manusia. Pemeriksaan ini terbatas karena anotator menilai warna kulit dari gambar yang sama, sehingga penilaian mereka juga dapat terpengaruh pencahayaan.
+
+\subsection{Evaluasi Model pada Iterasi 2}
+\label{sec:it2-eval}
+
+Keempat kondisi model sama dengan iterasi pertama, yaitu HSEmotion pada potongan asli, HSEmotion setelah CLAHE dinamis, ArcFace dengan LR, dan model inklusif-ArcFace. Keempatnya dinilai pada 358 potongan yang sama. Masukan HSEmotion adalah RGB, dan hasil dengan masukan BGR dilaporkan sebagai analisis sensitivitas. \textit{Embedding} ArcFace diambil langsung dari potongan dengan model \texttt{w600k\_r50} tanpa deteksi ulang, sehingga tidak ada potongan yang hilang pada tahap ini.
+
+Regresi Logistik dilatih dengan pengaturan yang sama seperti iterasi pertama dan divalidasi dengan validasi silang lima lipatan \texttt{StratifiedGroupKFold} (\textit{seed} 20261203). Kelompok validasi silangnya diperketat dengan cara berikut. Potongan dari jendela waktu 60 detik yang sama pada rekaman yang sama digabung ke dalam satu kelompok, lalu potongan yang termasuk dalam satu kelompok identitas dari pengelompokan ArcFace (\S\ref{sec:it2-data}) juga digabung. Akibatnya, orang yang sama yang dikenali oleh pengelompokan tersebut tidak pernah berada pada lipatan latih dan lipatan uji sekaligus. Penggabungan ini menghasilkan hanya 23 kelompok, sehingga data latih pada setiap lipatan lebih sedikit dan perbandingannya lebih ketat daripada iterasi pertama.
+
+Kesenjangan $G$ dan $G_T$, akurasi kelompok terburuk, serta F1 makro per kelompok dihitung seperti pada \S\ref{sec:metrics}. SK 95\% dihitung dengan \textit{bootstrap} atas 73 jendela waktu 60 detik, sebanyak 2.000 kali (\textit{seed} 20261203). Dua kondisi pada potongan yang sama dibandingkan dengan uji McNemar eksak. Seperti pada iterasi pertama, hasil dibaca secara hati-hati. Kesenjangan dianggap terukur bila SK-nya tidak memuat nol, dan perbandingan tidak dikoreksi untuk perbandingan berganda.
+
+Untuk memeriksa apakah kesimpulan bergantung pada pilihan model garis dasar, tiga model FER terlatih lain dijalankan pada potongan, label, dan kelompok yang sama di kedua iterasi. Model pertama adalah FER+ \citep{barsoum2016ferplus}, yaitu jaringan konvolusi sederhana yang menerima citra abu-abu 64$\times$64 piksel dan jauh lebih kecil daripada HSEmotion. Dua model lainnya adalah rilis HSEmotion yang berbeda, yaitu \texttt{enet\_b0\_8\_best\_afew} dan \texttt{enet\_b0\_8\_va\_mtl}. Ketiganya dipakai apa adanya tanpa pelatihan ulang. HSEmotion \texttt{enet\_b0\_8\_best\_vgaf} tetap menjadi garis dasar utama karena model itulah yang dipakai sejak iterasi pertama, sedangkan ketiga model lain dilaporkan seluruhnya sebagai uji kepekaan.
+
+\section{Akar Masalah Iterasi 2}
+\label{sec:root-cause-2}
+
+Evaluasi iterasi kedua (Bab~\ref{chap:results}) menunjukkan bahwa model inklusif-ArcFace dan komponen ArcFace dengan LR kurang akurat daripada HSEmotion dan memperlebar kesenjangan. Penyebab yang paling mungkin terletak pada representasinya. ArcFace dilatih untuk membedakan identitas orang \citep{deng2019arcface}, sehingga \textit{embedding}-nya cenderung sama untuk orang yang sama walaupun ekspresinya berbeda. Representasi semacam ini kurang cocok untuk ekspresi, dan pada iterasi kedua kelemahannya terlihat lebih jelas karena validasi silang tidak lagi mengizinkan orang yang sama muncul pada data latih dan data uji. Dua komponen lain dari model inklusif, yaitu CLAHE dinamis dan Regresi Logistik dengan bobot kelas seimbang, tidak menjadi masalah utama, karena CLAHE dinamis tidak menurunkan kinerja HSEmotion dan Regresi Logistik hanya sekuat representasi yang menjadi masukannya.
+
+\section{Desain Ulang Iterasi 3}
+\label{sec:iteration3}
+
+Iterasi ketiga mengganti representasi identitas dengan representasi ekspresi dan mempertahankan semua bagian lain. Representasinya adalah fitur 1.280 dimensi dari lapisan \textit{pooling} terakhir HSEmotion (\texttt{enet\_b0\_8\_best\_vgaf}), tepat sebelum lapisan klasifikasinya. Fitur ini diambil dengan menambahkan keluaran pada graf ONNX model tanpa mengubah bobotnya, dengan praproses dan masukan RGB yang sama seperti HSEmotion. Gambar~\ref{fig:arsitektur-it3} memperlihatkan bahwa hanya tahap model dan evaluasi yang berubah.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/ilustrasi/arsitektur_iterasi_3}
+\caption{Arsitektur iterasi ketiga.}
+\label{fig:arsitektur-it3}
+\end{figure}
+
+Representasi ekspresi saja ternyata belum cukup, karena versi awal iterasi ini yang melatih Regresi Logistik dari nol di atas fitur tersebut hanya setara dengan HSEmotion, karena 358 potongan terlalu sedikit untuk mempelajari ulang klasifier tujuh kelas. Karena itu, klasifier pada desain akhir tidak dilatih dari nol, tetapi \textbf{diadaptasi dari kepala klasifikasi HSEmotion sendiri}. Kepala ini adalah lapisan linear yang memetakan fitur 1.280 dimensi ke delapan kelas HSEmotion. Baris kelas \textit{Contempt}, yang tidak ada dalam label penelitian ini, dibuang sehingga tersisa tujuh kelas. Bobot $\theta_0$ yang tersisa menjadi titik awal pelatihan, dan pelatihan meminimalkan
+\begin{equation}
+\mathcal{L}(\theta) = \frac{1}{n}\sum_{i=1}^{n} \mathrm{CE}\left(y_i, \mathrm{softmax}(\theta\,[\mathbf{f}_i, 1])\right) + \frac{\lambda}{2}\left\lVert \theta - \theta_0 \right\rVert^2,
+\label{eq:adaptasi}
+\end{equation}
+dengan $\mathbf{f}_i$ fitur mentah potongan $i$ dan CE \textit{cross-entropy}. Suku kedua menarik bobot kembali ke bobot HSEmotion, sehingga model hanya bergeser sejauh yang didukung data Papua. Regularisasi ke bobot awal ini dikenal sebagai L2-SP dalam pembelajaran transfer \citep{li2018l2sp}, dan di sini diterapkan hanya pada lapisan klasifikasi. Optimasinya memakai L-BFGS yang dimulai dari $\theta_0$.
+
+Pada iterasi ini dievaluasi dua kondisi baru. Kondisi pertama adalah kepala yang diadaptasi pada fitur potongan asli, yang menjadi komponen tanpa CLAHE. Kondisi kedua adalah \textbf{model inklusif-ekspresi}, yaitu CLAHE dinamis yang sama seperti sebelumnya, lalu fitur HSEmotion dari potongan hasil CLAHE, lalu kepala yang diadaptasi. Nilai $\lambda$ dipilih dari lima nilai, yaitu 0,001, 0,01, 0,1, 1, dan 10, dengan validasi silang dalam empat lipatan di dalam setiap lipatan latih, sehingga lipatan uji tidak pernah ikut memilih $\lambda$. Data, label mayoritas, kelompok validasi silang yang memisahkan orang yang sama, \textit{bootstrap} atas jendela waktu, dan uji McNemar sama dengan iterasi kedua (\S\ref{sec:it2-eval}).
+
+Karena kepala yang diadaptasi hanya memiliki tujuh kelas, sebagian keunggulannya dapat berasal dari hilangnya prediksi \textit{Contempt} yang selalu salah. Untuk memisahkan pengaruh ini, pembanding utama iterasi ketiga adalah \textbf{HSEmotion tujuh kelas}, yaitu HSEmotion yang sama dengan prediksi diambil dari tujuh kelas tanpa \textit{Contempt}. Kriteria keberhasilan ditetapkan sebelum analisis dijalankan, yaitu akurasi keseluruhan model inklusif-ekspresi lebih tinggi daripada HSEmotion tujuh kelas dengan uji McNemar $p < 0{,}05$. Sebagai uji kepekaan, model juga dilatih pada satu rekaman dan diuji pada rekaman lain, dengan $\lambda$ dipilih di dalam rekaman latih. Satu varian lain, yaitu pelatihan yang mengutamakan kelompok dengan kerugian terbesar (\textit{Group DRO}) \citep{sagawa2020dro}, juga diuji dengan protokol yang sama untuk memeriksa apakah kesenjangan dapat diperkecil melalui cara pelatihan.
+
+Sebagai pemeriksaan, bobot kepala asli mereproduksi prediksi HSEmotion pada 358 dari 358 potongan. Iterasi ketiga memakai 358 potongan yang sama seperti iterasi kedua, dan desainnya dipilih setelah hasil iterasi kedua pada potongan tersebut diketahui. Protokol evaluasi dicatat sebelum analisis, $\lambda$ dipilih tanpa lipatan uji, dan hasilnya diuji lintas rekaman, tetapi pilihan desain itu sendiri tetap dibuat dengan mengetahui hasil pada data yang sama. Karena itu, hasil iterasi ketiga perlu diuji ulang pada data baru.
+
+\section{Demonstrasi Sistem}
+\label{sec:demo}
+
+Aktivitas demonstrasi pada DSRM memperlihatkan bahwa artefak dapat dipakai pada situasi yang mirip dengan penggunaan nyata. Untuk itu dibangun demo yang membaca ekspresi wajah dari kamera atau berkas video secara langsung, dengan memakai \textit{pipeline} yang sama seperti penelitian. Setelah iterasi ketiga, model utama pada demo adalah model inklusif-ekspresi. Gambar~\ref{fig:arsitektur-demo} merangkum alurnya.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/platform/arsitektur_demo}
+\caption{Alur demo pembacaan ekspresi.}
+\label{fig:arsitektur-demo}
+\end{figure}
+
+Contoh pada gambar tersebut diperoleh dengan menjalankan mesin demo yang sama pada 20 detik rekaman penelitian dengan laju 2 \textit{frame} per detik, sehingga kotak, nomor wajah, riwayat skor, dan ringkasannya adalah keluaran demo yang sebenarnya, dengan mata setiap wajah disensor. Peramban mengirim satu \textit{frame} JPEG setiap kali ke \textit{server}, dan \textit{frame} tersebut diproses di memori lalu dibuang tanpa disimpan. Wajah dideteksi dengan SCRFD dan dipotong dengan bantalan 20\%, sama seperti pada penelitian. Setiap wajah kemudian dilacak antar-\textit{frame} dengan pelacak bergaya SORT \citep{bewley2016sort}. Pelacak ini memperkirakan posisi kotak berikutnya dengan model kecepatan konstan, mencocokkan kotak dengan algoritma Hungaria bila tumpang-tindihnya (IoU) paling sedikit 0,2, mempertahankan wajah yang hilang sampai enam \textit{frame}, dan baru mengakui wajah baru setelah terlihat tiga kali. Pelacak ini tidak memakai ciri wajah, sehingga wajah yang hilang lebih lama akan mendapat nomor baru.
+
+Untuk mengatasi hal tersebut, demo memiliki tahap pemulihan wajah yang kembali. \textit{Embedding} ArcFace dari wajah yang hilang disimpan selama 30 detik, dan wajah baru diberi nomor lamanya bila kemiripan kosinusnya paling sedikit 0,55, unggul paling sedikit 0,15 atas calon kedua, dan pencocokannya satu lawan satu. Ambang ini dikalibrasi pada rekaman penelitian, yaitu 12.073 pasangan wajah dari orang yang berbeda, dan hanya 0,075\% pasangan tersebut yang memiliki kemiripan 0,55 atau lebih. Pada setiap \textit{frame}, paling banyak empat wajah terbesar diprediksi oleh setiap model, dan riwayat skor setiap wajah disimpan untuk 150 titik terakhir. Ringkasan per wajah menghitung satu prediksi per detik untuk setiap konfigurasi, yaitu prediksi terakhir dalam detik tersebut, sehingga laju \textit{frame} tidak memengaruhi hitungan.
+
+Demo menjalankan empat model pada potongan yang sama. Model pertama, yang hasilnya ditampilkan pada gambar kamera, adalah model inklusif-ekspresi dengan langkah yang sama seperti evaluasi iterasi ketiga, yaitu CLAHE dinamis, fitur ekspresi HSEmotion dari masukan RGB, lalu kepala HSEmotion yang diadaptasi. Kepala ini diadaptasi satu kali pada seluruh 358 potongan berlabel mayoritas dengan $\lambda = 0{,}1$, yaitu nilai yang terpilih pada kelima lipatan, sehingga tidak ada potongan yang disisihkan. Karena itu, kinerjanya hanya dapat dibaca dari hasil validasi silang pada Bab~\ref{chap:results}, bukan dari demo. Tiga model lainnya ditampilkan sebagai pembanding, yaitu HSEmotion dan HSEmotion setelah CLAHE dinamis, keduanya dengan masukan RGB sesuai temuan iterasi kedua, serta ArcFace dengan Regresi Logistik yang masih memakai \textit{checkpoint} iterasi pertama.
+
+Kesesuaian demo dengan evaluasi diperiksa pada 40 potongan iterasi kedua. Fitur yang dihitung demo sama persis dengan fitur pada evaluasi iterasi ketiga, prediksi model inklusif-ekspresi pada demo sama dengan prediksi kepala yang sama di luar demo untuk 40 dari 40 potongan, dan prediksi HSEmotion pada demo sama dengan prediksi HSEmotion RGB pada evaluasi untuk 40 dari 40 potongan.
+
+Demo juga memperlihatkan secara langsung mengapa representasi identitas gagal. Pada grafik skor per waktu, skor ArcFace dengan Regresi Logistik hampir datar untuk satu orang walaupun ekspresinya berubah, karena \textit{embedding} identitas orang yang sama hampir tidak berubah. Pemeriksaan pada potongan iterasi kedua mengonfirmasi pola ini. Probabilitas Senang dari \textit{checkpoint} demo ArcFace rata-rata 0,161 pada 40 potongan berlabel Senang dan 0,155 pada 40 potongan berlabel Netral, sedangkan model inklusif-ekspresi memberi 0,774 dan 0,131 pada potongan yang sama.
+
+Demo ini adalah demonstrasi, bukan bukti evaluasi. Pelacakan dan ringkasan per wajah juga belum dievaluasi terhadap label manusia, sehingga tidak ada klaim bahwa ringkasan tersebut lebih akurat atau lebih adil daripada prediksi per \textit{frame}.

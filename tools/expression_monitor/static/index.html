@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expression Monitor</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Expression Monitor</h1>
+    <p class="lede">See facial expressions detected by your camera.</p>
+  </div>
+  <p class="status" id="status" role="status" aria-live="polite"><span class="dot"></span><span id="status-text">Camera off</span></p>
+</header>
+
+<main>
+  <p class="demo-note" role="note" style="margin:0 0 12px;padding:8px 12px;border:1px solid #c9a227;border-radius:6px;background:#fff8e1;color:#4a3b00;font-size:14px"><strong>Demo for research presentation.</strong> Frames are analyzed on the server and are not saved. Do not upload videos of other people without their permission. Results are illustrations, not research findings.</p>
+  <div class="layout">
+    <section class="stage" aria-label="Camera or video">
+      <div class="source" role="group" aria-label="Input">
+        <button type="button" id="src-webcam" aria-pressed="true">Webcam</button>
+        <button type="button" id="src-video" aria-pressed="false">Video file</button>
+      </div>
+      <div class="preview mirror" id="preview">
+        <video id="video" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+        <div class="empty" id="empty">
+          <h2>Your camera is off</h2>
+          <p>Press <strong>Start camera</strong> and allow access when your browser asks. The picture is analyzed on this computer and is not recorded or saved.</p>
+        </div>
+        <div class="empty" id="drop" hidden>
+          <h2>Choose a video</h2>
+          <p>Drop a video file here, or <label class="file-link">choose one<input type="file" id="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.m4v,.webm,.mov"></label>. MP4 and WebM work best; MOV plays only if your browser can read it.</p>
+        </div>
+        <p class="hint" id="hint" hidden></p>
+      </div>
+      <div class="bar" id="webcam-bar">
+        <button type="button" class="primary" id="toggle">Start camera</button>
+        <p class="note">Click a face in the picture to follow it.</p>
+        <label class="note"><input type="checkbox" id="show-landmarks" checked> Show landmarks</label>
+      </div>
+      <div class="bar" id="video-bar" hidden>
+        <button type="button" class="primary" id="play" disabled>Play</button>
+        <input type="range" id="seek" min="0" max="0" step="0.1" value="0" aria-label="Position in the video" disabled>
+        <span class="time" id="time">0:00 / 0:00</span>
+        <span class="filename" id="filename"></span>
+        <button type="button" id="close-video" hidden>Choose another video</button>
+        <label class="note"><input type="checkbox" id="show-landmarks-video" checked> Show landmarks</label>
+      </div>
+      <p class="session-note">Face tracking remembers faces temporarily during this session, so returning faces can keep their previous number. Reference pictures and face data are deleted when the session ends. The picture is sent only to the analysis program running on this computer and is never saved. Jumping to another part of a video starts a new session.</p>
+      <div class="alert" id="alert" role="alert" hidden></div>
+    </section>
+
+    <aside class="side" aria-label="Selected face">
+      <h2 class="section-title">Selected face</h2>
+      <div id="face-none" class="muted">No face selected yet. Faces appear here once the camera finds them.</div>
+      <div id="face-info" hidden>
+        <p class="face-name" id="face-name">Face 1</p>
+        <p class="face-expression" id="face-expression">—</p>
+        <p class="face-confidence" id="face-confidence"></p>
+        <dl class="facts">
+          <dt>Tracked for</dt><dd id="face-duration">—</dd>
+          <dt>Status</dt><dd id="face-state">—</dd>
+        </dl>
+        <h3 class="sub-title">How each model reads this face</h3>
+        <ul class="readings" id="readings"></ul>
+      </div>
+
+      <h2 class="section-title list-title">Tracked faces</h2>
+      <ul class="face-list" id="face-list"></ul>
+      <p class="muted" id="face-list-empty">None yet.</p>
+
+    </aside>
+  </div>
+
+  <section class="compare" aria-label="Compare models over time">
+    <div class="compare-head">
+      <h2 class="section-title">Compare models over time</h2>
+      <div class="controls">
+        <label>Face <select id="face-select" disabled><option>—</option></select></label>
+        <label>Expression <select id="expression-select"></select></label>
+        <button type="button" id="pause" disabled>Pause</button>
+        <button type="button" id="clear" disabled>Clear history</button>
+      </div>
+    </div>
+    <div class="chart-wrap" id="chart-wrap">
+      <canvas id="chart" aria-label="Confidence over time for the selected face"></canvas>
+      <div class="tooltip" id="tooltip" hidden></div>
+      <p class="chart-empty" id="chart-empty">The graph fills in once a face is selected.</p>
+    </div>
+    <ul class="legend" id="legend"></ul>
+    <p class="explain">Confidence shows how strongly a model favors this expression. It is not a measure of certainty that the person is actually feeling it, and a facial expression does not show what someone really feels. Each model scores on its own scale, so compare the shape of the lines rather than exact percentages.</p>
+  </section>
+
+  <section class="summary" aria-label="Expression summary">
+    <div class="compare-head">
+      <h2 class="section-title">Expression summary</h2>
+      <div class="controls">
+        <div class="source" role="group" aria-label="Summary scope">
+          <button type="button" id="scope-session" aria-pressed="true">Whole session</button>
+          <button type="button" id="scope-face" aria-pressed="false">Selected face</button>
+        </div>
+        <label>Model <select id="summary-model"></select></label>
+      </div>
+    </div>
+    <dl class="stats" id="summary-stats"></dl>
+    <p class="muted" id="summary-empty">The summary fills in once faces are analyzed.</p>
+    <ul class="dist" id="summary-dist"></ul>
+    <div id="summary-timeline" hidden>
+      <h3 class="sub-title">Expression changes over time</h3>
+      <div class="strip" id="summary-strip"></div>
+      <div class="strip-axis"><span id="strip-start"></span><span id="strip-end"></span></div>
+    </div>
+    <p class="explain">Each face is counted once per second of camera or video time, using the latest prediction in that second. Seconds without a reading are left out, and each model is counted on its own. These are the model's predictions, not what anyone actually felt.</p>
+  </section>
+
+  <details class="tech" id="tech">
+    <summary>Technical details</summary>
+    <div class="tech-body">
+      <table>
+        <thead><tr><th>Configuration</th><th>Model</th><th>Preprocessing</th><th>Research reference</th><th>Status</th></tr></thead>
+        <tbody id="tech-configs"></tbody>
+      </table>
+      <p id="tech-exp012"></p>
+      <dl class="facts" id="tech-live"></dl>
+      <p>Faces are found once per frame with InsightFace SCRFD (buffalo_l, 640×640). All models receive the same crop of the same frame: the detected box plus 20% padding, as in the research pipeline. Tracking matches boxes between frames by overlap (SORT-style); it uses no facial features. The 68 landmark points come from InsightFace landmark_3d_68 on the same detection and are drawn for display only; they are not used by any expression model. Accuracy figures from the thesis experiments describe fixed evaluation sets and do not describe live accuracy.</p>
+    </div>
+  </details>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

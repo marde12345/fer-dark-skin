@@ -1,0 +1,24 @@
+name: fer-demo
+services:
+  fer-demo:
+    build: {context: ., target: runtime}
+    image: fer-demo:6
+    user: "10003:10003"
+    ports: ["127.0.0.1:8790:8790"]
+    read_only: true
+    tmpfs: ["/tmp:size=128m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    cpus: 1.5
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    volumes:
+      - /srv/fer-demo/models/home:/home/app:ro
+      - /srv/fer-demo/models/artifacts:/app/tools/realtime_demo/artifacts:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:8790/api/status\", timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s

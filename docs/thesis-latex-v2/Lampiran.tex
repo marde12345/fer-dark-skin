@@ -1,0 +1,510 @@
+% =============================================================
+% appendices.tex: Lampiran A sampai E (Juknis p.14-18)
+% =============================================================
+% Sumber angka: reports/arcface_evaluation/{statistical_tests,per_class_metrics}.csv,
+% reports/fairness_135/fairness_summary.json, experiments/EXP-012-relabel/results/
+% {metrics.json,per_class_metrics.csv,round2_dataset.csv,REPORT.md}, uv.lock, pyproject.toml,
+% src/fer_dataset/pipeline/*.py, tools/train_arcface_classifier.py, tools/exp012/relabel_config.py.
+% Gambar: docs/figures/manuscript/make_manuscript_figures.py (fig_app_*).
+% =============================================================
+
+\chapter{RINCIAN IMPLEMENTASI DAN REPRODUKSI}
+\label{app:reproduksi}
+
+Lampiran ini merangkum perangkat lunak, parameter, dan perintah yang diperlukan untuk mereproduksi hasil pada Bab~\ref{chap:results} dari artefak yang tersimpan. Reproduksi penuh membutuhkan rekaman sumber dan potongan wajah, yang tidak dapat dibagikan karena syarat penggunaan data (Bab~\ref{chap:methodology} \S\ref{sec:dataset-overview}).
+
+\section{Perangkat Lunak}
+
+Lingkungan Python dikelola dengan \texttt{uv}. Berkas \texttt{pyproject.toml} mensyaratkan Python 3.12 atau lebih baru, dan \texttt{uv.lock} mengunci versi setiap paket. Tabel~\ref{tab:app-versi} mencantumkan versi paket utama yang terkunci saat tesis ini disusun. Versi yang dipakai pada saat setiap eksperimen dijalankan tidak dicatat terpisah, sehingga tabel ini menggambarkan lingkungan saat ini, bukan jaminan lingkungan eksperimen awal.
+
+\begin{table}[htbp]
+\centering
+\caption[Versi paket perangkat lunak utama]{Versi paket perangkat lunak utama menurut \texttt{uv.lock}.}
+\label{tab:app-versi}
+\small
+\begin{tabular}{llp{6.5cm}}
+\toprule
+Paket & Versi & Kegunaan \\
+\midrule
+\texttt{insightface} & 1.0.1 & Deteksi SCRFD, penyelarasan, dan \textit{embedding} ArcFace \\
+\texttt{onnxruntime} & 1.28.0 & Inferensi model ONNX \\
+\texttt{hsemotion-onnx} & 0.3.1 & Model HSEmotion \\
+\texttt{opencv-python} & 5.0.0.93 & Pembacaan video, pemotongan, CLAHE \\
+\texttt{mediapipe} & 1.0.0 & Titik-fitur 468 titik pada \textit{pipeline} lama \\
+\texttt{scikit-learn} & 1.9.0 & Regresi Logistik, validasi silang, regresi Ridge \\
+\texttt{numpy} & 2.5.1 & Komputasi numerik \\
+\texttt{pandas} & 3.0.5 & Pengolahan tabel \\
+\texttt{scipy} & 1.18.0 & Uji statistik \\
+\texttt{matplotlib} & 3.11.1 & Grafik \\
+\texttt{label-studio-sdk} & 2.0.18 & Proyek pelabelan ulang \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Parameter}
+
+Tabel~\ref{tab:app-parameter} mengumpulkan parameter iterasi pertama yang tersebar di Bab~\ref{chap:methodology} beserta berkas tempat parameter tersebut ditetapkan. Parameter iterasi kedua dan ketiga dicantumkan pada Tabel~\ref{tab:app-parameter-23}.
+
+\begin{table}[htbp]
+\centering
+\caption[Parameter \textit{pipeline} dan analisis iterasi 1]{Parameter \textit{pipeline} dan analisis iterasi 1.}
+\label{tab:app-parameter}
+\small
+\begin{tabular}{p{0.29\textwidth}p{0.3\textwidth}p{0.3\textwidth}}
+\toprule
+Parameter & Nilai & Ditetapkan di \\
+\midrule
+Pengambilan \textit{frame} & setiap $\lfloor 25/f_{\mathrm{target}} \rfloor$ \textit{frame}, bawaan $f_{\mathrm{target}} = 2$, mode \textit{debug} maksimal 100 \textit{frame} & \texttt{frame\_\allowbreak{}extractor.py}, \texttt{config.yaml} \\
+Deteksi wajah & SCRFD (\texttt{buffalo\_\allowbreak{}l}), masukan 640$\times$640 & \texttt{face\_\allowbreak{}detector.py} \\
+Bantalan kotak pembatas & 20\% per sisi & \texttt{face\_\allowbreak{}detector.py} \\
+Model ekspresi & \texttt{enet\_\allowbreak{}b0\_\allowbreak{}8\_\allowbreak{}best\_\allowbreak{}vgaf}, \textit{softmax} atas 8 kelas & \texttt{emotion\_\allowbreak{}classifier.py} \\
+Ambang kelompok kecerahan & Gelap $s < 100$, Gelap-Sedang $100 \le s < 150$ & \texttt{landmark\_\allowbreak{}analyzer.py} \\
+CLAHE & kanal $L^*$, ubin $8\times8$, batas klip 1,5 sampai 3,5 untuk skor 60 sampai 220 & \texttt{shared/clahe.py} \\
+\textit{Embedding} & ArcFace \texttt{w600k\_\allowbreak{}r50}, 512 dimensi, dinormalisasi & \texttt{extract\_\allowbreak{}arcface\_\allowbreak{}embeddings.py} \\
+Klasifier & LR multinomial, L2, \texttt{lbfgs}, bobot kelas seimbang, 1.000 iterasi & \texttt{train\_\allowbreak{}arcface\_\allowbreak{}classifier.py} \\
+Kelas minimal & 5 sampel & \texttt{train\_\allowbreak{}arcface\_\allowbreak{}classifier.py} \\
+Validasi silang & \texttt{StratifiedGroupKFold}, 5 lipatan, blok 3 \textit{frame}, \textit{seed} 42 & \texttt{train\_\allowbreak{}arcface\_\allowbreak{}classifier.py} \\
+\textit{Bootstrap} & 2.000 pengambilan ulang atas blok waktu, \textit{seed} 42 & \texttt{analyze\_\allowbreak{}fairness\_\allowbreak{}135.py} \\
+Uji McNemar & eksak, binomial dua sisi & \texttt{analyze\_\allowbreak{}fairness\_\allowbreak{}135.py} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption[Parameter evaluasi iterasi 2 dan 3]{Parameter evaluasi iterasi 2 dan 3.}
+\label{tab:app-parameter-23}
+\small
+\begin{tabular}{p{0.29\textwidth}p{0.3\textwidth}p{0.3\textwidth}}
+\toprule
+Parameter & Nilai & Ditetapkan di \\
+\midrule
+Label acuan & mayoritas yang jelas, paling sedikit dua label ekspresi, tanpa mayoritas Ambigu & \texttt{analyze\_\allowbreak{}collected\_\allowbreak{}2026-12-03.py} \\
+Masukan HSEmotion & RGB, \texttt{enet\_\allowbreak{}b0\_\allowbreak{}8\_\allowbreak{}best\_\allowbreak{}vgaf} & \texttt{evaluate\_\allowbreak{}models\_\allowbreak{}670\_\allowbreak{}2026-12-03.py} \\
+\textit{Embedding} ArcFace & \texttt{w600k\_\allowbreak{}r50} langsung dari potongan, dinormalisasi & \texttt{evaluate\_\allowbreak{}clahe\_\allowbreak{}arcface\_\allowbreak{}670\_\allowbreak{}2026-12-04.py} \\
+Fitur ekspresi & tensor \texttt{onnx::Gemm\_952} HSEmotion, 1.280 dimensi, tanpa normalisasi & \texttt{evaluate\_\allowbreak{}iteration3\_\allowbreak{}2026-12-04.py} \\
+Klasifier ArcFace & LR multinomial, bobot kelas seimbang, 1.000 iterasi & \texttt{evaluate\_\allowbreak{}clahe\_\allowbreak{}arcface\_\allowbreak{}670\_\allowbreak{}2026-12-04.py} \\
+Kepala yang diadaptasi & 7 kelas, dimulai dari kepala HSEmotion, \textit{cross-entropy} + $\frac{\lambda}{2}\lVert\theta-\theta_0\rVert^2$, L-BFGS, $\lambda$ dari 0,001, 0,01, 0,1, 1, atau 10 dengan validasi silang dalam 4 lipatan & \texttt{evaluate\_\allowbreak{}head\_\allowbreak{}adaptation\_\allowbreak{}2026-12-04.py} \\
+Validasi silang & \texttt{StratifiedGroupKFold}, 5 lipatan, kelompok identitas digabung jendela 60 detik, \textit{seed} 20261203 & \texttt{evaluate\_\allowbreak{}models\_\allowbreak{}670\_\allowbreak{}2026-12-03.py} \\
+\textit{Bootstrap} & 2.000 pengambilan ulang atas 73 jendela 60 detik, \textit{seed} 20261203 & \texttt{evaluate\_\allowbreak{}models\_\allowbreak{}670\_\allowbreak{}2026-12-03.py} \\
+Laju bingkai rekaman & 25 dan 29,97 \textit{frame} per detik menurut rekaman & \texttt{evaluate\_\allowbreak{}models\_\allowbreak{}670\_\allowbreak{}2026-12-03.py} \\
+Kesepakatan & \textit{Krippendorff's alpha} nominal dan interval, 2.000 pengambilan ulang potongan & \texttt{analyze\_\allowbreak{}collected\_\allowbreak{}2026-12-03.py} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Ketersediaan Kode}
+
+Seluruh kode \textit{pipeline}, analisis, pembuatan gambar, alat anotasi, dan sistem demonstrasi tersedia di repositori \url{https://github.com/marde12345/fer-dark-skin}. Repositori ini tidak memuat rekaman, potongan wajah, label, maupun data anotator, karena dataset tidak boleh dipublikasikan. Bobot model terlatih pihak ketiga, yaitu HSEmotion dan InsightFace, diunduh dari sumber resminya. Berkas \textit{checkpoint} demo yang dilatih pada data penelitian juga tidak disertakan, tetapi dapat dibuat ulang dengan skrip yang tersedia bila data diperoleh dengan izin yang sama.
+
+\section{Perintah Reproduksi}
+
+Perintah berikut dijalankan dari akar repositori. Setiap perintah hanya membaca berkas masukan yang disebutkan dan menulis ke folder keluarannya sendiri, sehingga urutannya dapat diulang tanpa mengubah data.
+
+\begin{small}
+\begin{verbatim}
+# Analisis kesenjangan antar-kelompok (RQ1, RQ3)
+uv run python tools/analyze_fairness_135.py
+# Analisis kesenjangan dengan CLAHE (RQ2)
+uv run python tools/analyze_clahe_fairness_135.py
+# Analisis sensitivitas pelabelan ulang (uji pelabelan ulang)
+uv run python tools/exp012/train_eval_round2.py
+# Analisis sensitivitas perancu adegan
+uv run python tools/analyze_sensitivity_135.py
+# Seluruh grafik naskah
+uv run python docs/figures/manuscript/make_manuscript_figures.py
+# Diagram titik-fitur dari koordinat
+uv run python docs/thesis-latex/figures/src/make_landmark_diagrams.py
+D=docs/dataset_expansion
+C=collected_2026-12-03_2350
+# Iterasi 2: kesepakatan anotator dan label mayoritas
+uv run python $D/analyze_collected_2026-12-03.py
+# Iterasi 2: empat kondisi model
+uv run python $D/evaluate_models_670_2026-12-03.py $C
+uv run python $D/evaluate_clahe_arcface_670_2026-12-04.py $C
+# Iterasi 2: model garis dasar alternatif
+uv run python $D/evaluate_alt_baselines_2026-12-04.py $C
+# Iterasi 3: model inklusif-ekspresi (kepala HSEmotion diadaptasi)
+uv run python $D/evaluate_head_adaptation_2026-12-04.py $C
+uv run python $D/analyze_iteration3_final_2026-12-04.py $C
+# Iterasi 3: varian Group DRO dan versi awal (LR dari nol)
+uv run python $D/evaluate_group_dro_2026-12-04.py $C
+uv run python $D/evaluate_iteration3_2026-12-04.py $C
+\end{verbatim}
+\end{small}
+
+Analisis kesenjangan dan analisis sensitivitas menghasilkan keluaran yang identik pada setiap jalan. Berkas evaluasi iterasi 2 dan 3 menolak berjalan bila folder keluarannya sudah ada, sehingga hasil yang tersimpan tidak tertimpa. Pelabelan ulang sendiri tidak dapat diulang secara otomatis karena merupakan penilaian manusia.
+
+\chapter{TABEL HASIL TAMBAHAN}
+\label{app:tabel}
+
+\section{Uji Statistik pada Perbandingan Klasifier}
+
+Tabel~\ref{tab:app-uji} mencantumkan seluruh hasil uji yang tersimpan untuk perbandingan HSEmotion dengan ArcFace dan LR pada subset 135 potongan. Laju Marah salah adalah proporsi potongan yang diprediksi Marah, yang seluruhnya salah karena Marah tidak termasuk kelas evaluasi. Uji Fisher dihitung pada pengelompokan tervalidasi.
+
+\begin{table}[htbp]
+\centering
+\caption[Hasil uji statistik perbandingan klasifier]{Hasil uji statistik perbandingan klasifier pada subset 135 potongan.}
+\label{tab:app-uji}
+\small
+\begin{tabular}{p{5.5cm}p{7cm}}
+\toprule
+Uji & Hasil \\
+\midrule
+McNemar, kedua model & keduanya benar 29, hanya HSEmotion benar 20, hanya ArcFace + LR benar 26, keduanya salah 60, $p = 0{,}4614$ \\
+\textit{Bootstrap}, akurasi HSEmotion & 0,363 (0,269 s.d. 0,467) \\
+\textit{Bootstrap}, akurasi ArcFace + LR & 0,407 (0,338 s.d. 0,481) \\
+\textit{Bootstrap}, laju Marah salah HSEmotion & 0,274 (0,207 s.d. 0,352) \\
+\textit{Bootstrap}, laju Marah salah ArcFace + LR & 0 (struktural, kelas Marah tidak ada) \\
+Fisher, akurasi HSEmotion Gelap dan Gelap-Sedang & benar dan salah: Gelap 21 dan 25, Gelap-Sedang 4 dan 28, OR 5,88, $p = 0{,}0027$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Hasil per Kelompok dengan Kedua Pengelompokan}
+
+Tabel~\ref{tab:app-kelompok} membandingkan hasil per kelompok dengan pengelompokan penuh dan pengelompokan tervalidasi. Arah semua hasil sama pada kedua pengelompokan. Perbedaannya terletak pada uji McNemar Gelap-Sedang, yang signifikan pada pengelompokan penuh dan tidak signifikan pada pengelompokan tervalidasi.
+
+\begin{table}[htbp]
+\centering
+\caption[Hasil per kelompok untuk kedua pengelompokan]{Hasil per kelompok untuk kedua pengelompokan.}
+\label{tab:app-kelompok}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrr}
+\toprule
+Pengelompokan & Kelompok & $n$ & HSEmotion & ArcFace + LR & McNemar & $p$ \\
+ & & & Akurasi / F1 & Akurasi / F1 & & \\
+\midrule
+Penuh & Gelap & 89 & 0,483 / 0,278 & 0,449 / 0,271 & 18 : 15 & 0,728 \\
+Penuh & Gelap-Sedang & 46 & 0,130 / 0,118 & 0,326 / 0,264 & 2 : 11 & 0,022 \\
+Tervalidasi & Gelap & 46 & 0,457 / 0,342 & 0,457 / 0,268 & 9 : 9 & 1,000 \\
+Tervalidasi & Gelap-Sedang & 32 & 0,125 / 0,128 & 0,313 / 0,260 & 2 : 8 & 0,109 \\
+\bottomrule
+\end{tabular}}
+
+\vspace{2pt}
+{\footnotesize Akurasi dan F1 makro per kelompok untuk kedua model, serta uji McNemar per kelompok (hanya benar pada HSEmotion berbanding hanya benar pada ArcFace + LR).}
+\end{table}
+
+\section{Analisis Sensitivitas}
+
+Tabel~\ref{tab:app-protb-kelas} menunjukkan komposisi kelas per kelompok pada uji pelabelan ulang. Kelompok Gelap-Sedang hanya berisi satu potongan Sedih, sehingga kinerja Sedih di dalam kelompok tersebut tidak dapat ditafsirkan.
+
+\begin{table}[htbp]
+\centering
+\caption[Komposisi kelas uji pelabelan ulang menurut kelompok]{Komposisi kelas pada 72 potongan uji pelabelan ulang menurut kelompok.}
+\label{tab:app-protb-kelas}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Kelompok & Senang & Netral & Sedih & Terkejut & Jumlah \\
+\midrule
+Gelap & 17 & 16 & 6 & 7 & 46 \\
+Gelap-Sedang & 13 & 7 & 1 & 5 & 26 \\
+\midrule
+Jumlah & 30 & 23 & 7 & 12 & 72 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Tabel~\ref{tab:app-protb-banding} membandingkan ketiga model pada 70 potongan yang sama, semuanya dinilai terhadap label putaran kedua. Hanya model yang dilatih ulang yang melihat label putaran kedua saat pelatihan, sehingga perbandingan ini menunjukkan pengaruh label, bukan keunggulan metode.
+
+\begin{table}[htbp]
+\centering
+\caption[Perbandingan tiga model pada 70 potongan uji pelabelan ulang]{Tiga model pada 70 potongan uji pelabelan ulang.}
+\label{tab:app-protb-banding}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+Model & Akurasi (SK 95\%) & F1 makro & Gelap & Gelap-Sedang & Kesenjangan (SK 95\%) \\
+\midrule
+LR dilatih ulang & 0,614 (0,532 s.d. 0,717) & 0,484 & 0,556 & 0,720 & $-$0,164 ($-$0,370 s.d. 0,106) \\
+LR evaluasi lima kelas & 0,414 (0,284 s.d. 0,581) & 0,350 & 0,400 & 0,440 & $-$0,040 ($-$0,397 s.d. 0,282) \\
+HSEmotion & 0,157 (0,079 s.d. 0,246) & 0,169 & 0,222 & 0,040 & 0,182 (0,024 s.d. 0,339) \\
+\bottomrule
+\end{tabular}}
+
+\vspace{2pt}
+{\footnotesize Ketiga model dinilai terhadap label putaran kedua. SK 95\% dari \textit{bootstrap} berkelompok.}
+\end{table}
+
+Terhadap HSEmotion, model yang dilatih ulang benar pada 38 potongan yang salah bagi HSEmotion, sedangkan sebaliknya hanya 6 potongan ($p < 0{,}001$), dengan selisih akurasi 0,457 (SK 95\% 0,339 sampai 0,586) dan selisih kesenjangan $-$0,347 (SK 95\% $-$0,529 sampai $-$0,141). Terhadap LR evaluasi lima kelas, hasilnya 19 berbanding 5 ($p = 0{,}007$), dengan selisih akurasi 0,200 (SK 95\% 0,045 sampai 0,327) dan selisih kesenjangan $-$0,124 (SK 95\% $-$0,316 sampai 0,098). Tabel~\ref{tab:app-protb-perkelas} merinci kinerja per kelas model yang dilatih ulang.
+
+\begin{table}[htbp]
+\centering
+\caption[Kinerja per kelas model yang dilatih ulang]{Presisi, \textit{recall}, dan F1 per kelas ArcFace dengan LR yang dilatih ulang pada 72 potongan uji pelabelan ulang.}
+\label{tab:app-protb-perkelas}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Kelas & $n$ & Presisi & \textit{Recall} & F1 \\
+\midrule
+Senang & 30 & 0,667 & 0,800 & 0,727 \\
+Netral & 23 & 0,684 & 0,565 & 0,619 \\
+Terkejut & 12 & 0,583 & 0,583 & 0,583 \\
+Sedih & 7 & 0,000 & 0,000 & 0,000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Seluruh Varian Iterasi 3}
+\label{app:it3-varian}
+
+Tabel~\ref{tab:app-it3-varian} mencantumkan seluruh varian yang diuji pada iterasi ketiga, termasuk yang tidak dipilih, pada 358 potongan dan prosedur evaluasi yang sama.
+
+\begin{table}[htbp]
+\centering
+\caption{Seluruh varian iterasi ketiga.}
+\label{tab:app-it3-varian}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+Varian & Gelap & Gelap-Sedang & Gelap-Terang & Keseluruhan & $G$ \\
+\midrule
+HSEmotion & 0,384 & 0,456 & 0,500 & 0,422 & $-$0,073 \\
+HSEmotion 7 kelas & 0,389 & 0,490 & 0,500 & 0,439 & $-$0,101 \\
+LR dari nol, tanpa CLAHE & 0,368 & 0,544 & 0,542 & 0,453 & $-$0,176 \\
+LR dari nol, dengan CLAHE & 0,405 & 0,523 & 0,458 & 0,458 & $-$0,118 \\
+Kepala diadaptasi, tanpa CLAHE & 0,465 & 0,604 & 0,583 & 0,531 & $-$0,139 \\
+Kepala diadaptasi, dengan CLAHE (final) & 0,508 & 0,631 & 0,625 & 0,567 & $-$0,123 \\
+Kepala diadaptasi, \textit{Group DRO} & 0,497 & 0,611 & 0,625 & 0,553 & $-$0,113 \\
+\bottomrule
+\end{tabular}}
+
+\vspace{2pt}
+{\footnotesize Akurasi per kelompok dan keseluruhan. Semua klasifier divalidasi dengan kelompok identitas yang sama.}
+\end{table}
+
+\chapter{HASIL TAMBAHAN ITERASI 1}
+\label{app:it1}
+
+Lampiran ini memuat analisis kepekaan iterasi pertama dan status jalur titik-fitur wajah yang diringkas pada Bab~\ref{chap:results}.
+
+\section{Iterasi 1: Uji Pelabelan Ulang}
+\label{sec:protocol-b-results}
+
+Bagian ini melaporkan analisis sensitivitas pelabelan ulang (Bab~\ref{chap:methodology} \S\ref{sec:protocol-b}). \reviewhighlight{Hasilnya tidak dapat dibandingkan langsung dengan RQ1 sampai RQ3}, karena evaluasi lima kelas memakai 135 potongan, label putaran pertama, dan lima kelas, sedangkan uji pelabelan ulang memakai 72 potongan, label putaran kedua, dan empat kelas.
+
+\subsection*{Temuan}
+
+\begin{table}[htbp]
+\centering
+\caption{Hasil uji pelabelan ulang.}
+\label{tab:protocol-b}
+\small
+\begin{tabular}{lrr}
+\toprule
+Metrik & Nilai & SK 95\% \\
+\midrule
+Akurasi & 0,611 & 0,528 s.d. 0,714 \\
+F1 makro & 0,482 & \\
+Akurasi Gelap ($n = 46$) & 0,543 & 0,455 s.d. 0,658 \\
+Akurasi Gelap-Sedang ($n = 26$) & 0,731 & 0,522 s.d. 0,897 \\
+Kesenjangan $G$ & $-$0,187 & $-$0,388 s.d. 0,079 \\
+Akurasi kelompok terburuk & 0,543 & 0,450 s.d. 0,649 \\
+\midrule
+F1 Senang ($n = 30$) & 0,727 & \\
+F1 Netral ($n = 23$) & 0,619 & \\
+F1 Terkejut ($n = 12$) & 0,583 & \\
+F1 Sedih ($n = 7$) & 0,000 & \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize ArcFace dengan LR yang dilatih ulang pada label putaran kedua (uji pelabelan ulang, 72 potongan, empat kelas, Gelap 46 dan Gelap-Sedang 26). Prediksi berasal dari validasi silang. SK 95\% dari \textit{bootstrap} berkelompok.}
+\end{table}
+
+Gambar~\ref{fig:analisis-anotasi} membandingkan distribusi label kedua putaran. Kenaikan jumlah label Ambigu tidak tersebar merata. Gambar~\ref{fig:ambigu-titik-fitur} menunjukkan bahwa 72 dari 75 potongan tanpa titik-fitur (96\%) diberi label Ambigu, dibanding 61 dari 131 potongan dengan usulan otomatis (47\%) dan 15 dari 21 potongan yang titik-fiturnya diperiksa manusia (71\%). Pola ini wajar karena titik-fitur tidak tersedia justru pada potongan yang wajahnya terlalu kecil atau buram untuk dideteksi model titik-fitur. Status titik-fitur dan label Ambigu sama-sama mencerminkan kualitas gambar, sehingga pola ini bukan bukti bahwa titik-fitur memengaruhi keputusan anotator.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/naskah/fig_label_rounds}
+\caption{Distribusi label pada kedua putaran.}
+\label{fig:analisis-anotasi}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{figures/naskah/fig_app_ambiguous}
+\caption{Label Ambigu menurut status titik-fitur.}
+\label{fig:ambigu-titik-fitur}
+\end{figure}
+
+Tabel~\ref{tab:protocol-b} merangkum kinerja model yang dilatih ulang. Tidak satu pun dari tujuh potongan Sedih diprediksi benar, dan lima di antaranya diprediksi Netral (Gambar~\ref{fig:protokol-b}). Pada 70 potongan yang sama yang dinilai terhadap label putaran kedua, model yang dilatih ulang mencapai akurasi 0,614 dan F1 makro 0,484. ArcFace dengan LR dari evaluasi lima kelas, yang dilatih pada label putaran pertama, mencapai 0,414 dan 0,350, sedangkan HSEmotion mencapai 0,157 dan 0,169. Uji McNemar model yang dilatih ulang terhadap HSEmotion menghasilkan 38 berbanding 6 ($p < 0{,}001$). Terhadap ArcFace dengan LR dari evaluasi lima kelas, hasilnya 19 berbanding 5 ($p = 0{,}007$) dengan selisih akurasi 0,200 (SK 95\% 0,045 sampai 0,327). Kesenjangan HSEmotion pada 70 potongan ini adalah 0,182 (SK 95\% 0,024 sampai 0,339).
+
+Perubahan label saja menggeser akurasi HSEmotion dari 0,279 menjadi 0,162 pada 68 potongan yang sama. Pada 68 potongan yang berlabel salah satu dari empat kelas pada putaran kedua, prediksi HSEmotion yang sama mencapai akurasi 0,279 terhadap label putaran pertama tetapi 0,162 terhadap label putaran kedua. Label kedua putaran sama pada 58,8\% potongan tersebut. Karena kedua putaran dilabel oleh dua orang yang berbeda, angka ini juga menunjukkan bahwa dua anotator hanya sepakat pada sekitar enam dari sepuluh potongan.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/naskah/fig_relabel}
+\caption{Hasil uji pelabelan ulang.}
+\label{fig:protokol-b}
+\end{figure}
+
+\subsection*{Interpretasi}
+
+Kenaikan akurasi dari 0,407 pada evaluasi lima kelas menjadi 0,611 pada uji pelabelan ulang tidak dapat dibaca sebagai perbaikan model. Algoritma dan fiturnya sama, sedangkan label, potongan yang dikeluarkan, dan himpunan kelasnya berubah. Model yang dilatih ulang juga dinilai terhadap label yang sama dengan label pelatihannya. Tugas empat kelas lebih mudah daripada tugas lima kelas, dan pengecualian 148 potongan Ambigu menyisakan wajah yang lebih jelas. Masing-masing faktor ini dapat menaikkan akurasi tanpa perubahan apa pun pada model.
+
+Kesenjangan model yang dilatih ulang tidak dapat dibedakan dari nol. Titik estimasinya lebih tinggi untuk Gelap-Sedang, tetapi dengan 26 potongan Gelap-Sedang arah ini tidak dapat diandalkan. \reviewhighlight{Tidak ada perbaikan keadilan yang dapat dinyatakan dari uji pelabelan ulang.} HSEmotion masih menunjukkan kesenjangan positif pada potongan ini, searah dengan evaluasi lima kelas, tetapi hanya pada 72 potongan, dibanding 135 pada evaluasi lima kelas. Temuan uji pelabelan ulang yang paling kuat justru menyangkut data, yaitu bahwa pelabelan ulang membuat 148 dari 227 potongan diberi label Ambigu dan menggeser akurasi HSEmotion sebesar 0,117 pada potongan yang sama.
+
+\subsection*{Keterbatasan}
+
+Uji pelabelan ulang hanya berisi 72 potongan dalam 14 blok waktu. Kelompok Gelap-Sedang berisi 26 potongan dengan hanya satu potongan Sedih, dan kelas Takut serta Jijik tidak dievaluasi. Label putaran kedua dibuat oleh satu anotator dengan 74\% anotasi bertingkat keyakinan rendah, dan pengecualian potongan Ambigu tidak acak.
+
+\section{Iterasi 1: Analisis Sensitivitas terhadap Perancu Adegan}
+\label{sec:scene-sensitivity}
+
+Kelompok Gelap-Sedang tidak tersebar merata pada rekaman. Ke-135 potongan berasal dari 41 \textit{frame} dalam 16 blok waktu, dan 22 dari 46 potongan Gelap-Sedang berada pada tiga blok saja. Karena itu, sebagian kesenjangan dapat berasal dari adegan atau pencahayaan tempat potongan diambil, bukan dari kelompok kecerahan. Dua pemeriksaan eksploratif dijalankan pada prediksi yang tersimpan, tanpa melatih atau menjalankan ulang model (\texttt{tools/\allowbreak analyze\_sensitivity\_135.py}). Nilai pada sampel penuh dari skrip ini sama dengan nilai pada \S\ref{sec:rq1-results} sampai \S\ref{sec:rq3-results}.
+
+Pemeriksaan pertama hanya memakai \textit{frame} yang memuat potongan dari kedua kelompok, sehingga kedua kelompok berbagi adegan dan pencahayaan yang sama pada saat itu. Subset ini berisi 78 potongan dari 20 \textit{frame} dan 10 blok waktu, yaitu 47 potongan Gelap dan 31 Gelap-Sedang. Pemeriksaan kedua menghitung ulang kesenjangan dengan mengeluarkan satu blok waktu setiap kali, sebanyak 16 kali. Tabel~\ref{tab:sensitivitas} merangkum hasilnya.
+
+\begin{table}[htbp]
+\centering
+\caption{Kesenjangan pada uji perancu adegan.}
+\label{tab:sensitivitas}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.6cm}>{\centering\arraybackslash}p{2.0cm}>{\centering\arraybackslash}p{2.5cm}>{\centering\arraybackslash}p{3.3cm}>{\centering\arraybackslash}p{2.3cm}}
+\toprule
+Kondisi & Kesenjangan dalam \textit{frame} & SK 95\% & Perubahan terhadap HSEmotion (SK 95\%) & Rentang tanpa satu blok \\
+\midrule
+HSEmotion & 0,467 & 0,304 s.d. 0,667 & & 0,308 s.d. 0,402 \\
+CLAHE + HSEmotion & 0,467 & 0,390 s.d. 0,548 & 0,000 ($-$0,146 s.d. 0,116) & 0,294 s.d. 0,357 \\
+ArcFace + LR & 0,209 & 0,033 s.d. 0,432 & $-$0,258 ($-$0,562 s.d. 0,004) & 0,079 s.d. 0,168 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize Kesenjangan akurasi (Gelap dikurangi Gelap-Sedang) pada subset \textit{frame} yang memuat kedua kelompok (78 potongan) dan rentangnya ketika satu blok waktu dikeluarkan (16 pengeluaran, sampel penuh). SK 95\% dari \textit{bootstrap} atas blok waktu, 2.000 kali, \textit{seed} 42, bersifat perkiraan.}
+\end{table}
+
+\reviewhighlight{Kesenjangan HSEmotion tetap terlihat pada subset \textit{frame} yang memuat kedua kelompok}, sehingga perbedaan adegan antar-\textit{frame} saja tidak cukup untuk menjelaskannya. Kesenjangan itu juga tidak bergantung pada satu blok waktu tertentu. Pemeriksaan ini tidak menghilangkan perbedaan pencahayaan di dalam satu \textit{frame}, kemunculan orang yang sama, maupun pengaruh rekaman sumber. Pada subset ini CLAHE tidak mengubah kesenjangan sama sekali. Perubahan kesenjangan ArcFace dengan LR terhadap HSEmotion memuat nol, sehingga tetap bersifat indikatif. Subset ini hanya memiliki 10 blok waktu, sehingga selang kepercayaannya lebih kasar daripada selang pada sampel penuh yang sudah didasarkan pada hanya 16 blok.
+
+\section{Status Pekerjaan Pendukung}
+\label{sec:rq-papuanv2-status}
+
+Tidak ada hasil dari ekstraksi kedua atau dari jalur titik-fitur yang dipakai untuk menjawab RQ1 sampai RQ3. Pada ekstraksi kedua, 150 potongan diberi label emosi oleh satu anotator, dan label tersebut tidak dipakai dalam evaluasi. Pada jalur titik-fitur, 64 gambar sudah diperiksa manusia, dan regresi Ridge berbasis piksel belum lebih baik daripada model rerata-bentuk (\S\ref{sec:methodology-landmarks}). Titik-fitur yang ada dipakai sebagai alat bantu visual pada pelabelan ulang uji pelabelan ulang, bukan sebagai masukan model, dan 75 dari 227 potongan tidak memiliki titik-fitur sama sekali. Gambar~\ref{fig:ridge-vs-meanshape} memperlihatkan bahwa galat kedua model hampir berimpit pada setiap gambar uji.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/naskah/fig_landmark_errors}
+\caption{Galat model titik-fitur per gambar uji.}
+\label{fig:ridge-vs-meanshape}
+\end{figure}
+
+\chapter{GAMBAR HASIL EKSPERIMEN TAMBAHAN}
+\label{app:gambar}
+
+Gambar dalam lampiran ini dibuat ulang dari berkas keluaran evaluasi awal HSEmotion pada 227 potongan. Berkas sumbernya berisi label putaran pertama, prediksi, dan probabilitas per potongan. Yang ditampilkan hanya jumlah dan sebaran agregat. Kedua gambar menggambarkan seluruh 227 potongan, termasuk potongan Ambigu dan kelas jarang yang tidak dipakai pada evaluasi lima kelas.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/naskah/fig_app_cm227}
+\caption[Matriks kebingungan HSEmotion pada 227 potongan]{Matriks kebingungan HSEmotion pada 227 potongan.}
+\label{fig:app-cm227}
+\end{figure}
+
+Pada Gambar~\ref{fig:app-cm227}, baris adalah label putaran pertama, termasuk Ambigu, dan kolom adalah prediksi setelah pemetaan nama kelas. HSEmotion tidak pernah memprediksi Jijik atau \textit{Contempt} pada sampel ini, dan akurasi keseluruhannya adalah 22,47\%. Gambar ini memperlihatkan dua pola yang tidak terlihat pada subset 135 potongan. Sebagian besar potongan Ambigu diprediksi Takut (48) atau Netral (29), sehingga prediksi Takut yang sering muncul pada HSEmotion sebagian besar berasal dari wajah yang menurut anotator tidak dapat dinilai. Selain itu, 15 potongan Netral dan 13 potongan Senang juga diprediksi Takut.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/naskah/fig_app_confidence}
+\caption[Probabilitas prediksi HSEmotion untuk prediksi benar dan salah]{Sebaran probabilitas kelas tertinggi HSEmotion untuk prediksi yang benar dan salah pada 144 potongan berlabel ekspresi (tanpa Ambigu).}
+\label{fig:app-confidence}
+\end{figure}
+
+Gambar~\ref{fig:app-confidence} menunjukkan bahwa sebaran probabilitas prediksi yang benar dan yang salah tumpang-tindih pada seluruh rentang. Sebanyak 28 dari 93 prediksi salah memiliki probabilitas di atas 0,6, dan median probabilitas prediksi salah (0,457) hampir sama dengan median prediksi benar (0,465), sehingga ambang probabilitas tidak dapat dipakai untuk memisahkan prediksi yang dapat dipercaya pada data ini.
+
+\chapter{PROTOKOL ANOTASI}
+\label{app:anotasi}
+
+\section{Putaran Pertama}
+
+Putaran pertama menghasilkan satu label untuk setiap 227 potongan. Berkas ekspornya menyimpan nama berkas potongan, label manual, prediksi HSEmotion beserta probabilitasnya, catatan, dan waktu pelabelan. Alat pelabelan menampilkan prediksi HSEmotion beserta tingkat keyakinannya kepada anotator, sehingga label putaran ini dapat terpengaruh prediksi model (Bab~\ref{chap:methodology} \S\ref{sec:root-cause}). Pilihan labelnya sama dengan putaran kedua.
+
+\section{Putaran Kedua}
+
+Putaran kedua dikerjakan pada proyek Label Studio terpisah. Setiap tugas menampilkan instruksi yang sama, yang terjemahannya sebagai berikut.
+
+\begin{quote}
+Beri label ekspresi dominan dari potongan wajah \emph{asli}. Tumpang-susun titik-fitur hanya membantu melihat alis, mata, dan mulut. Jangan menentukan label dari titik-titik tersebut, dan abaikan tumpang-susun bila tidak cocok dengan wajah. Pilih Ambigu bila ekspresi tidak dapat ditentukan dengan andal. Tidak ada label sebelumnya atau prediksi model yang ditampilkan, dan keduanya tidak boleh dirujuk.
+\end{quote}
+
+Tabel~\ref{tab:app-isian} mencantumkan isian yang tersedia pada setiap tugas beserta jumlah jawabannya pada 227 potongan.
+
+\begin{table}[htbp]
+\centering
+\caption[Isian anotasi putaran kedua]{Isian anotasi putaran kedua dan jumlah jawaban pada 227 potongan.}
+\label{tab:app-isian}
+\small
+\begin{tabular}{p{3.3cm}p{5.2cm}p{4.2cm}}
+\toprule
+Isian & Pilihan & Jumlah \\
+\midrule
+Ekspresi (wajib) & Netral, Senang, Sedih, Terkejut, Takut, Marah, Jijik, Ambigu & lihat Gambar~\ref{fig:analisis-anotasi} \\
+Keyakinan (opsional) & Tinggi, Sedang, Rendah & 13, 47, 167 \\
+Kegunaan tumpang-susun (opsional) & Dapat dipakai, Tidak andal, Tidak dipakai & 58, 23, 146 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Sebanyak 144 dari 167 anotasi berkeyakinan rendah adalah potongan Ambigu. Pada 79 potongan yang diberi label ekspresi, tingkat keyakinannya adalah Tinggi 13, Sedang 43, dan Rendah 23. Dengan demikian, angka 74\% anotasi berkeyakinan rendah sebagian besar mencerminkan potongan yang memang tidak dapat dinilai.
+
+\section{Anotasi Daring Iterasi 2}
+
+Anotasi iterasi kedua dikerjakan pada alat anotasi daring yang dijelaskan pada Bab~\ref{chap:methodology} \S\ref{sec:it2-annotation}. Tabel~\ref{tab:app-isian-it2} mencantumkan isian pada setiap potongan.
+
+\begin{table}[htbp]
+\centering
+\caption[Isian anotasi daring iterasi 2]{Isian anotasi daring iterasi 2.}
+\label{tab:app-isian-it2}
+\small
+\begin{tabular}{p{3.6cm}p{9cm}}
+\toprule
+Isian & Pilihan \\
+\midrule
+Ekspresi & Marah, Jijik, Takut, Senang, Sedih, Terkejut, Netral, Ambigu \\
+Warna kulit & skala Monk 1 (paling terang) sampai 10 (paling gelap), atau tidak dapat dinilai \\
+Kegagalan teknis & satu dari lima alasan, diisi sebagai pengganti ekspresi dan warna kulit \\
+Catatan & teks bebas, opsional \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Setiap akun berisi 360 potongan, yaitu 47 potongan kalibrasi yang sama untuk semua anotator dan 313 potongan dari jendela berurutan atas satu urutan acak tetap. Prediksi model, kelompok kecerahan, dan nama berkas asli tidak ditampilkan. Setiap pilihan tersimpan di \textit{server} beserta riwayat penyimpanannya, dan hasil setiap anotator ditinjau kualitasnya sebelum dipakai. Data diri dan data pembayaran anotator disimpan terpisah dan tidak dilaporkan.
+
+\section{Pemeriksaan Titik-Fitur}
+
+Titik-fitur 68 titik diperiksa pada instansi CVAT lokal. Usulan otomatis dari InsightFace dimuat sebagai kerangka \texttt{face68} dengan nama titik anatomis. Peninjau menggeser titik yang salah letak, dan bila seluruh kerangka bergeser, peninjau memindahkan kerangka sekaligus lalu memperbaiki titik yang tersisa. Seluruh 64 gambar diperiksa oleh satu peninjau, dan belum ada protokol kesepakatan antar-peninjau.
+
+\chapter{KAMUS DATA}
+\label{app:kamus}
+
+Lampiran ini menjelaskan isi kolom berkas utama yang dipakai dalam analisis (Tabel~\ref{tab:app-kamus}). Berkas-berkas ini termasuk dataset yang tidak dipublikasikan, sehingga yang dijelaskan hanya susunannya.
+
+\begin{table}[htbp]
+\centering
+\caption[Kolom berkas data utama]{Kolom berkas data utama.}
+\label{tab:app-kamus}
+\footnotesize
+\begin{tabular}{p{0.24\textwidth}p{0.32\textwidth}p{0.34\textwidth}}
+\toprule
+Berkas & Kolom & Isi \\
+\midrule
+Ekspor label putaran pertama & \texttt{filename}, \texttt{gt\_\allowbreak{}label}, \texttt{model\_\allowbreak{}label}, \texttt{confidence}, \texttt{notes}, \texttt{labeled\_\allowbreak{}at} & Nama potongan, label manual, prediksi dan probabilitas HSEmotion, catatan, waktu pelabelan \\
+Prediksi CLAHE & \texttt{original\_\allowbreak{}label}, \texttt{clahe\_\allowbreak{}label}, \texttt{original\_\allowbreak{}confidence}, \texttt{clahe\_\allowbreak{}confidence}, \texttt{l\_\allowbreak{}weighted}, \texttt{clip\_\allowbreak{}limit\_\allowbreak{}used}, \texttt{label\_\allowbreak{}changed}, \texttt{skin\_\allowbreak{}tone} & Prediksi sebelum dan sesudah CLAHE, skor kecerahan $s$, batas klip, perubahan label, kelompok kecerahan \\
+Fitur titik-fitur (85 potongan) & \texttt{brow\_\allowbreak{}lowering\_\allowbreak{}distance}, \texttt{lip\_\allowbreak{}corner\_\allowbreak{}distance}, \texttt{mouth\_\allowbreak{}openness}, \texttt{inter\_\allowbreak{}ocular\_\allowbreak{}distance}, \texttt{L\_\allowbreak{}weighted}, \texttt{skin\_\allowbreak{}tone} & Fitur geometris dari \textit{mesh} MediaPipe yang dinormalisasi jarak antar-mata, skor kecerahan, kelompok \\
+Prediksi ArcFace + LR & \texttt{face\_\allowbreak{}filename}, \texttt{gt\_\allowbreak{}label}, \texttt{predicted\_\allowbreak{}label}, \texttt{fold}, \texttt{prediction\_\allowbreak{}probabilities} & Prediksi validasi silang, lipatan, probabilitas per kelas \\
+Prediksi evaluasi 135 potongan & \texttt{gt\_\allowbreak{}label}, \texttt{arcface\_\allowbreak{}predicted}, \texttt{hsemotion\_\allowbreak{}predicted\_\allowbreak{}raw}, \texttt{hsemotion\_\allowbreak{}predicted\_\allowbreak{}normalized}, \texttt{skin\_\allowbreak{}tone} & Label, prediksi kedua model sebelum dan sesudah pemetaan nama, kelompok \\
+Label putaran kedua & \texttt{image\_\allowbreak{}id}, \texttt{label}, \texttt{eval\_\allowbreak{}class}, \texttt{confidence}, \texttt{overlay\_\allowbreak{}quality}, \texttt{landmark\_\allowbreak{}status}, \texttt{annotation\_\allowbreak{}id} & Label, kelas evaluasi, keyakinan, kegunaan tumpang-susun, status titik-fitur \\
+Dataset uji pelabelan ulang & \texttt{included}, \texttt{exclusion\_\allowbreak{}reason} & Keputusan inklusi per potongan dan alasan pengecualian \\
+Prediksi iterasi 2 dan 3 & \texttt{case}, \texttt{group}, \texttt{window}, \texttt{gt}, satu kolom per kondisi model & Kode potongan, kelompok kecerahan, jendela waktu, label mayoritas, prediksi setiap kondisi \\
+Ringkasan hasil iterasi 2 dan 3 & \texttt{acc}, \texttt{gap}, \texttt{gap\_\allowbreak{}ci}, \texttt{worst}, \texttt{false\_\allowbreak{}angry}, \texttt{mcnemar\_\allowbreak{}vs\_\allowbreak{}hse} & Akurasi per kelompok, kesenjangan dan SK, kelompok terburuk, laju salah dibaca Marah, uji McNemar \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Satu catatan berlaku untuk berkas ringkasan analisis sensitivitas. Isian jumlah pengecualian Ambigu pada berkas metrik tercatat 101, sedangkan berkas dataset per potongan dan berkas label sama-sama mencatat 148. Hanya angka 148 yang konsisten dengan 72 potongan yang dapat dipakai, sehingga tesis ini memakai 148. Asal angka 101 belum ditelusuri.

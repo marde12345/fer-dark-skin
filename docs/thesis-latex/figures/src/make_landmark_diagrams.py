@@ -35,7 +35,7 @@ GROUPS = {  # ibug-300W 68-point layout
 }
 COLORS = {"jaw": "#8c8c8c", "right eyebrow": "#1f4e79", "left eyebrow": "#1f4e79", "nose bridge": "#2e75b6",
           "nose base": "#2e75b6", "right eye": "#2e75b6", "left eye": "#2e75b6", "mouth outer": "#c0504d", "mouth inner": "#c0504d"}
-plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "savefig.facecolor": "white", "figure.facecolor": "white"})
+plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "Times"], "pdf.fonttype": 42, "font.size": 9, "savefig.facecolor": "white", "figure.facecolor": "white"})
 
 
 def reviewed(path: str, image_id: str) -> tuple[dict[int, tuple[float, float]], tuple[int, int]]:
@@ -48,13 +48,13 @@ def proposal(path: str, image_id: str) -> dict[int, tuple[float, float]]:
     return {i: (float(x), float(y)) for i, (x, y) in enumerate(rec["landmarks_xy"])}
 
 
-def draw(ax, pts, size, style="-o", color=None, label=None, ms=3.5):
+def draw(ax, pts, size, style="-o", color=None, label=None, ms=2.2):
     w, h = size
     ax.add_patch(plt.Rectangle((0, 0), w, h, fill=False, ec="#bbbbbb", lw=0.8, ls="--"))
     for k, (idx, closed) in GROUPS.items():
         seq = [pts[i] for i in idx] + ([pts[idx[0]]] if closed else [])
         xs, ys = zip(*seq)
-        ax.plot(xs, ys, style, color=color or COLORS[k], ms=ms, lw=1.1, mfc="white" if style == "-o" else None,
+        ax.plot(xs, ys, style, color=color or COLORS[k], ms=ms, lw=0.8, mfc="white" if style == "-o" else None,
                 label=label if (label and k == "jaw") else None)
     ax.set_xlim(-2, w + 2)
     ax.set_ylim(h + 2, -2)
@@ -75,25 +75,27 @@ def main() -> None:
     # (1) Automatic 68-point proposal for the pilot crop, as imported into CVAT.
     rev, size = reviewed("cvat_reviewed_landmarks.json", PILOT_ID)
     prop = proposal("insightface_68pt_pilot_predictions.json", PILOT_ID)
-    fig, ax = plt.subplots(figsize=(2.6, 3.2))
+    fig, ax = plt.subplots(figsize=(1.9, 2.5))
     draw(ax, prop, size)
-    ax.set_title("Automatic proposal (68 points)", fontsize=8)
+    handles = [plt.Line2D([], [], color=c, marker="o", mfc="white", lw=1.1, label=n)
+               for n, c in [("rahang", COLORS["jaw"]), ("alis, mata, hidung", "#1f4e79"), ("mulut", COLORS["mouth outer"])]]
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.02), ncol=1, fontsize=7, frameon=False)
     save(fig, "landmark-usulan-68-titik")
 
     # (2) Human-reviewed 68-point landmarks for the same crop.
-    fig, ax = plt.subplots(figsize=(3.0, 3.6))
+    fig, ax = plt.subplots(figsize=(1.9, 2.5))
     draw(ax, rev, size)
     handles = [plt.Line2D([], [], color=c, marker="o", mfc="white", lw=1.1, label=n)
-               for n, c in [("jaw", COLORS["jaw"]), ("eyebrows, eyes, nose", "#1f4e79"), ("mouth", COLORS["mouth outer"])]]
-    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.02), ncol=3, fontsize=7, frameon=False)
+               for n, c in [("rahang", COLORS["jaw"]), ("alis, mata, hidung", "#1f4e79"), ("mulut", COLORS["mouth outer"])]]
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.02), ncol=1, fontsize=7, frameon=False)
     save(fig, "landmark-diperiksa-manusia")
 
     # (3) Proposal vs. reviewed for the calibration crop.
     rev2, size2 = reviewed("calibration_batch_40_reviewed.json", CALIB_ID)
     prop2 = proposal("calibration_batch_40_predictions.json", CALIB_ID)
-    fig, ax = plt.subplots(figsize=(3.0, 3.8))
-    draw(ax, prop2, size2, style="-x", color="#c0504d", label="Automatic proposal (unreviewed)", ms=4)
-    draw(ax, rev2, size2, style="-o", color="#1f4e79", label="Human-reviewed", ms=3)
+    fig, ax = plt.subplots(figsize=(1.9, 2.5))
+    draw(ax, prop2, size2, style="-x", color="#c0504d", label="usulan otomatis (belum diperiksa)", ms=2.6)
+    draw(ax, rev2, size2, style="-o", color="#1f4e79", label="hasil pemeriksaan manusia", ms=2.0)
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.02), ncol=1, fontsize=7, frameon=False)
     save(fig, "landmark-usulan-vs-diperiksa")
     print("Wrote landmark-usulan-68-titik, landmark-diperiksa-manusia, landmark-usulan-vs-diperiksa")

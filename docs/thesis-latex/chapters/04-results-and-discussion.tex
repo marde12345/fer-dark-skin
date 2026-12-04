@@ -1,45 +1,40 @@
-% Sumber: docs/EXP-010_FAIRNESS_135.md dan reports/fairness_135/fairness_summary.json (RQ1, RQ3);
-% docs/EXP-011_CLAHE_FAIRNESS_135.md dan reports/clahe_fairness_135/clahe_fairness_summary.json (RQ2);
-% reports/arcface_evaluation/{comparison_metrics,statistical_tests}.csv dan docs/EXP-007_ARCFACE_EVALUATION.md (EXP-007);
-% reports/arcface_error_analysis/neutral_error_analysis.csv (EXP-008); reports/audit_summary_metrics.csv (EXP-005);
-% reports/preprocessing_experiment_summary.csv (EXP-006); docs/R9_FINAL_STATISTICAL_VALIDATION.md;
-% research-audit/D8_SKIN_TONE_DISCREPANCY_INVESTIGATION.md (D-8);
-% experiments/EXP-012-relabel/results/{metrics.json,per_class_metrics.csv,confusion_matrix.csv} (Protokol B);
-% docs/figures/research-tracking/figures/ (Gambar 7-10 research-tracking).
+% Sumber: reports/fairness_135/fairness_summary.json (RQ1, RQ3, EXP-010),
+% reports/clahe_fairness_135/clahe_fairness_summary.json (RQ2, EXP-011),
+% reports/arcface_evaluation/{comparison_metrics,statistical_tests}.csv (EXP-007),
+% reports/arcface_error_analysis/neutral_error_analysis.csv (EXP-008),
+% reports/audit_summary_metrics.csv (EXP-005), reports/preprocessing_experiment_summary.csv (EXP-006),
+% experiments/EXP-012-relabel/results/{metrics.json,per_class_metrics.csv,confusion_matrix.csv,round2_dataset.csv}.
+% Gambar dibuat oleh docs/figures/manuscript/make_manuscript_figures.py dari berkas di atas.
 \chapter{Hasil dan Pembahasan}
 \label{chap:results}
 
-Bab ini menjawab tiga pertanyaan penelitian tentang kesenjangan kinerja antar-kelompok kecerahan kulit. Setiap bagian dipisah menjadi tiga lapis: \textbf{temuan} (angka yang diukur, dikutip langsung dari laporan eksperimen yang sudah tersimpan), \textbf{interpretasi} (apa yang bisa dan tidak bisa dibaca dari angka tersebut), dan \textbf{keterbatasan} (apa yang membatasi bacaan itu). Populasi utama adalah subset 135 potongan lima-kelas (Protokol A); hasil pada sampel 227 potongan dipakai hanya sebagai bukti pendukung dan selalu disebut populasinya. Analisis sensitivitas Protokol B (EXP-012) dilaporkan terpisah pada \S\ref{sec:protocol-b-results} dan tidak dibandingkan langsung dengan Protokol A.
+Bab ini menjawab ketiga pertanyaan penelitian secara berurutan. Setiap bagian memuat temuan yang dikutip langsung dari keluaran eksperimen yang tersimpan, interpretasi tentang apa yang dapat dan tidak dapat dibaca dari temuan tersebut, dan keterbatasan yang membatasi bacaan itu. Populasi utama adalah subset 135 potongan lima kelas (Protokol A) dengan pengelompokan penuh, yaitu 89 potongan Gelap dan 46 Gelap-Sedang. Hasil pada 227 potongan hanya dipakai sebagai bukti pendukung, dan analisis sensitivitas Protokol B dilaporkan terpisah pada \S\ref{sec:protocol-b-results}.
 
 \section{Populasi Evaluasi dan Definisi Kelompok}
 \label{sec:results-setup}
 
-Subset 135 potongan terdiri atas Netral 76, Senang 32, Sedih 12, Terkejut 8, dan Takut 7, diturunkan dari sampel 227 potongan seperti dijelaskan pada Bab~\ref{chap:methodology} \S\ref{sec:dataset-overview}. Subset ini dipilih sebagai populasi utama karena hanya pada subset inilah kedua klasifier (HSEmotion dan ArcFace + Regresi Logistik) dievaluasi pada potongan yang sama, sehingga ketiga RQ dijawab dengan sampel dan definisi kelompok yang identik.
+Subset 135 potongan terdiri atas Netral 76, Senang 32, Sedih 12, Terkejut 8, dan Takut 7. Subset ini dipilih sebagai populasi utama karena hanya pada subset inilah kedua klasifier dievaluasi pada potongan yang sama. Kelompok Gelap berisi Netral 55, Senang 18, Terkejut 6, Takut 5, dan Sedih 5. Kelompok Gelap-Sedang berisi Netral 21, Senang 14, Sedih 7, Terkejut 2, dan Takut 2. Tidak ada potongan Gelap-Terang atau Terang pada subset ini, sehingga seluruh analisis dalam bab ini membandingkan dua kelompok yang sama-sama gelap.
 
-Kelompok kecerahan kulit dihitung dengan fungsi yang sama untuk seluruh eksperimen (\texttt{LandmarkAnalyzer.\_compute\_skin\_tone}) pada potongan \textbf{asli}, bukan potongan hasil CLAHE, sehingga CLAHE tidak memindahkan potongan antar-kelompok. Pada EXP-007 dan EXP-008, kelompok hanya tersedia untuk 78 dari 135 potongan, karena berkas fitur titik-fitur wajah yang menjadi sumbernya hanya mencakup 85 potongan. EXP-010 menerapkan fungsi yang sama pada seluruh 135 potongan; hasilnya mereproduksi ke-78 kelompok yang sudah ada tanpa satu pun perbedaan (78/78) dan menghasilkan \textbf{Gelap 89 dan Gelap-Sedang 46}. Tidak ada potongan Gelap-Terang (\textit{Medium-Light}) atau Terang (\textit{Light}) pada subset ini. Karena itu, seluruh analisis kesenjangan dalam bab ini adalah perbandingan antara dua kelompok yang sama-sama gelap, bukan perbandingan kulit terang dan gelap.
-
-Label HSEmotion dipetakan ke penamaan kelas tesis ini (\textit{Anger}$\to$Marah, \textit{Happiness}$\to$Senang, \textit{Sadness}$\to$Sedih). Prediksi Marah dari HSEmotion dihitung sebagai salah, karena Marah berada di luar lima kelas evaluasi. Metrik yang dilaporkan adalah akurasi, F1 makro, akurasi per kelompok, \textbf{kesenjangan} (akurasi Gelap dikurangi akurasi Gelap-Sedang), dan akurasi kelompok terburuk. Selang kepercayaan (SK) 95\% dihitung dengan \textit{bootstrap} berkelompok yang sama dengan EXP-007: blok waktu (indeks \textit{frame} dibagi 3) diambil ulang dengan pengembalian, 2.000 kali, \textit{seed} 42. Uji McNemar eksak dipakai untuk perbandingan berpasangan; uji per kelompok tidak dikoreksi untuk perbandingan berganda dan dibaca sebagai eksploratif.
-
-\section{RQ1: Kesenjangan Kinerja Garis Dasar HSEmotion}
+\section{RQ1: Kesenjangan Kinerja HSEmotion}
 \label{sec:rq1-results}
 
 \subsection*{Temuan}
 
-Pada subset 135 potongan, HSEmotion mencapai akurasi 0,363 (SK 95\% [0,269; 0,467]) dan F1 makro 0,249. Tabel~\ref{tab:rq1-groups} merinci kinerja per kelompok.
+Pada subset 135 potongan, HSEmotion mencapai akurasi 0,363 (SK 95\% 0,269 sampai 0,467) dan F1 makro 0,249. Tabel~\ref{tab:rq1-groups} merinci kinerja per kelompok.
 
 \begin{table}[htbp]
 \centering
-\caption[Kinerja HSEmotion per kelompok kecerahan]{Kinerja HSEmotion per kelompok kecerahan, subset 135 potongan. SK 95\% \textit{bootstrap} berkelompok. Sumber: EXP-010.}
+\caption[Kinerja HSEmotion per kelompok kecerahan]{Kinerja HSEmotion per kelompok kecerahan pada subset 135 potongan dengan pengelompokan penuh. SK 95\% dari \textit{bootstrap} berkelompok.}
 \label{tab:rq1-groups}
 \begin{tabular}{lrrr}
 \toprule
-Kelompok & $n$ & Akurasi [SK 95\%] & F1 makro$^{a}$ \\
+Kelompok & $n$ & Akurasi & F1 makro$^{a}$ \\
 \midrule
 Gelap & 89 & 0,483 & 0,278 \\
 Gelap-Sedang & 46 & 0,130 & 0,118 \\
 \midrule
-Kesenjangan (Gelap $-$ Gelap-Sedang) & & 0,353 [0,182; 0,540] & \\
-Akurasi kelompok terburuk & & 0,130 [0,029; 0,250] & \\
+Kesenjangan $G$ & & 0,353 (0,182 s.d.\label{abbr:sd} 0,540) & \\
+Akurasi kelompok terburuk & & 0,130 (0,029 s.d. 0,250) & \\
 \bottomrule
 \end{tabular}
 
@@ -47,43 +42,59 @@ Akurasi kelompok terburuk & & 0,130 [0,029; 0,250] & \\
 {\footnotesize $^{a}$Dirata-ratakan atas kelas yang ada pada kelompok tersebut.}
 \end{table}
 
-Dengan pengelompokan 78 potongan yang sudah tervalidasi sebelumnya, kesenjangannya 0,332 (SK 95\% [0,135; 0,514]), dan uji eksak Fisher pada potongan benar/salah HSEmotion menghasilkan rasio odds 5,88 ($p = 0,0027$; EXP-007).
+\reviewhighlight{Akurasi HSEmotion pada potongan Gelap-Sedang sekitar 35 poin persentase lebih rendah daripada pada potongan Gelap, dan SK kesenjangannya tidak memuat nol.} Dengan pengelompokan tervalidasi (Gelap 46, Gelap-Sedang 32), kesenjangannya 0,332 (SK 95\% 0,135 sampai 0,514), dan uji eksak Fisher pada potongan benar dan salah menghasilkan OR 5,88 dengan $p = 0{,}0027$.
 
-Kesenjangan ini tetap terlihat di dalam kelas yang sama. Untuk kelas Netral, \textit{recall} HSEmotion adalah 0,691 pada Gelap ($n = 55$) berbanding 0,190 pada Gelap-Sedang ($n = 21$); untuk kelas Senang, 0,167 ($n = 18$) berbanding 0,071 ($n = 14$). Potongan Netral yang diprediksi Marah berjumlah 12 dari 21 pada Gelap-Sedang, berbanding 6 dari 55 pada Gelap. Secara keseluruhan, laju prediksi Marah adalah 0,478 pada Gelap-Sedang dan 0,169 pada Gelap.
+Kesenjangan ini juga terlihat di dalam kelas yang sama. \textit{Recall} Netral HSEmotion adalah 0,691 pada Gelap ($n = 55$) dan 0,190 pada Gelap-Sedang ($n = 21$). \textit{Recall} Senang adalah 0,167 ($n = 18$) dan 0,071 ($n = 14$). Kesalahan yang paling menonjol adalah potongan Netral yang diprediksi Marah, yaitu 12 dari 21 potongan Netral Gelap-Sedang dan 6 dari 55 potongan Netral Gelap. Secara keseluruhan, HSEmotion memprediksi Marah untuk 47,8\% potongan Gelap-Sedang dan 16,9\% potongan Gelap. Tabel~\ref{tab:recall-kelas} merangkum \textit{recall} di dalam kelas untuk ketiga kondisi model sekaligus, sehingga RQ1, RQ2, dan RQ3 dapat dibandingkan pada potongan yang sama.
 
-\textbf{Bukti pendukung (227 potongan).} Pada sampel penuh 227 potongan, akurasi HSEmotion adalah 22,47\%, dan 18 dari 76 potongan Netral (23,7\%) diprediksi Marah, pola yang sama persis dengan yang teramati pada subset 135 potongan (EXP-005, EXP-008). Dengan pengelompokan yang mencakup seluruh 227 potongan (EXP-006), akurasi Gelap adalah 27,67\% ($n = 159$) dan Gelap-Sedang 10,77\% ($n = 65$). Angka 44,0\% dan 14,3\% yang dilaporkan EXP-005 dihitung hanya pada 85 potongan yang memiliki fitur titik-fitur wajah; perbedaan kedua pasang angka ini sudah dijelaskan oleh perbedaan populasi, bukan kesalahan hitung, sebagaimana dikonfirmasi dengan perhitungan ulang dari data mentah.
+\begin{table}[htbp]
+\centering
+\caption[\textit{Recall} di dalam kelas menurut kelompok]{\textit{Recall} di dalam kelas Netral dan Senang menurut kelompok untuk tiga kondisi model, serta jumlah potongan yang diprediksi Marah oleh HSEmotion, pada subset 135 potongan dengan pengelompokan penuh. Kelas lain terlalu kecil pada kelompok Gelap-Sedang.}
+\label{tab:recall-kelas}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrr}
+\toprule
+Kelas & Kelompok & $n$ & HSEmotion & CLAHE & ArcFace + LR & Ke Marah (asli, CLAHE) \\
+\midrule
+Netral & Gelap & 55 & 0,691 & 0,673 & 0,491 & 6, 6 \\
+Netral & Gelap-Sedang & 21 & 0,190 & 0,143 & 0,286 & 12, 11 \\
+Senang & Gelap & 18 & 0,167 & 0,056 & 0,611 & 4, 6 \\
+Senang & Gelap-Sedang & 14 & 0,071 & 0,071 & 0,429 & 4, 5 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Pada 227 potongan, akurasi HSEmotion adalah 22,47\% dan 18 potongan Netral diprediksi Marah, yaitu jumlah yang sama dengan pada subset 135 potongan. Dengan pengelompokan yang mencakup seluruh 227 potongan, akurasi Gelap adalah 27,67\% ($n = 159$) dan Gelap-Sedang 10,77\% ($n = 65$). Angka 44,0\% dan 14,3\% yang pernah dilaporkan pada evaluasi awal dihitung hanya pada 85 potongan yang memiliki fitur titik-fitur. Perbedaan kedua pasang angka ini berasal dari perbedaan populasi, bukan kesalahan hitung, dan sudah dikonfirmasi dengan perhitungan ulang dari data mentah. Matriks kebingungan HSEmotion pada 227 potongan dan sebaran probabilitas prediksinya ditampilkan pada Lampiran~\ref{app:gambar}. Matriks tersebut menunjukkan bahwa sebagian besar potongan Ambigu diprediksi Takut atau Netral, dan sebaran probabilitas menunjukkan bahwa prediksi yang salah tidak selalu disertai probabilitas yang rendah, sehingga probabilitas model tidak dapat dipakai untuk menyaring kesalahan pada data ini.
 
 \subsection*{Interpretasi}
 
-Pada sampel ini, akurasi HSEmotion pada potongan Gelap-Sedang sekitar 35 poin persentase lebih rendah daripada pada potongan Gelap, dan SK kesenjangan ini tidak memuat nol pada kedua pengelompokan. Arah yang sama juga teramati pada sampel 227 potongan. Karena kesenjangan tetap ada di dalam kelas Netral dan Senang, perbedaan komposisi ekspresi antar-kelompok saja tidak cukup untuk menjelaskannya. Pola yang paling menonjol di balik kesenjangan ini adalah potongan Netral pada kelompok Gelap-Sedang yang diprediksi Marah: lebih dari separuh potongan Netral Gelap-Sedang mengalami kesalahan ini.
-
-Temuan ini adalah asosiasi yang terukur pada satu sampel. Temuan ini tidak menunjukkan bahwa warna kulit menyebabkan kesenjangan tersebut. Kelompok kecerahan dihitung dari piksel dan bercampur dengan pencahayaan, sudut kamera, dan adegan asal tiap potongan; rancangan sampel ini tidak memisahkan faktor-faktor tersebut.
+Karena kesenjangan tetap ada di dalam kelas Netral dan Senang, perbedaan komposisi ekspresi antar-kelompok tidak cukup untuk menjelaskannya. Pola utama di balik kesenjangan adalah wajah Netral pada kelompok Gelap-Sedang yang dibaca sebagai Marah. Lebih dari separuh potongan Netral Gelap-Sedang mengalami kesalahan ini. Temuan ini adalah asosiasi pada satu sampel dan tidak menunjukkan bahwa warna kulit menyebabkan kesenjangan. Kelompok kecerahan dihitung dari piksel dan bercampur dengan pencahayaan, sudut kamera, dan adegan asal tiap potongan, dan rancangan ini tidak memisahkan faktor-faktor tersebut.
 
 \subsection*{Keterbatasan}
 
-Kelompok Gelap-Sedang hanya berisi 46 potongan, dengan masing-masing 2 potongan Takut dan Terkejut, sehingga \textit{recall} per kelas hanya bermakna untuk Netral dan Senang. Lebar SK kesenjangan (0,182 sampai 0,540) menunjukkan bahwa besarnya kesenjangan belum terukur dengan presisi tinggi, meskipun arahnya konsisten.
+Kelompok Gelap-Sedang hanya berisi 46 potongan, dengan masing-masing dua potongan Takut dan Terkejut, sehingga \textit{recall} per kelas hanya bermakna untuk Netral dan Senang. SK kesenjangan yang lebar (0,182 sampai 0,540) menunjukkan bahwa besarnya kesenjangan belum terukur dengan presisi tinggi, meskipun arahnya konsisten pada kedua pengelompokan.
 
 \section{RQ2: Pengaruh CLAHE terhadap Kesenjangan}
 \label{sec:rq2-results}
 
 \subsection*{Temuan}
 
-Konfigurasi CLAHE adaptif yang diuji (Bab~\ref{chap:methodology} \S\ref{sec:clahe-config}) mengubah 32 dari 135 prediksi HSEmotion. Tabel~\ref{tab:rq2-clahe} membandingkan kedua kondisi pada subset 135 potongan, memakai prediksi EXP-006 yang sudah tersimpan tanpa inferensi ulang.
+Konfigurasi CLAHE yang diuji (Bab~\ref{chap:methodology} \S\ref{sec:clahe-config}) mengubah 32 dari 135 prediksi HSEmotion. Tabel~\ref{tab:rq2-clahe} membandingkan kedua kondisi pada subset 135 potongan, memakai prediksi yang sudah tersimpan tanpa inferensi ulang.
 
 \begin{table}[htbp]
 \centering
-\caption[Perbandingan HSEmotion asli dan CLAHE per kelompok]{HSEmotion pada potongan asli berbanding CLAHE, subset 135 potongan. SK 95\% \textit{bootstrap} berkelompok. Sumber: EXP-011.}
+\caption[HSEmotion pada potongan asli dan potongan CLAHE]{HSEmotion pada potongan asli dan potongan CLAHE, subset 135 potongan dengan pengelompokan penuh. Kolom terakhir adalah perubahan CLAHE dikurangi asli dengan SK 95\%.}
 \label{tab:rq2-clahe}
 \small
 \begin{tabular}{lrrr}
 \toprule
-Metrik & Asli & CLAHE & CLAHE $-$ Asli \\
+Metrik & Asli & CLAHE & Perubahan \\
 \midrule
-Akurasi & 0,363 & 0,326 & $-$0,037 [$-$0,109; 0,020] \\
+Akurasi & 0,363 & 0,326 & $-$0,037 ($-$0,109 s.d. 0,020) \\
 F1 makro & 0,249 & 0,199 & $-$0,050$^{a}$ \\
-Akurasi Gelap ($n = 89$) & 0,483 & 0,438 & $-$0,045 [$-$0,143; 0,028] \\
-Akurasi Gelap-Sedang ($n = 46$) & 0,130 & 0,109 & $-$0,022 [$-$0,098; 0,061] \\
-Kesenjangan & 0,353 & 0,330 & $-$0,023 [$-$0,136; 0,073] \\
+Akurasi Gelap ($n = 89$) & 0,483 & 0,438 & $-$0,045 ($-$0,143 s.d. 0,028) \\
+Akurasi Gelap-Sedang ($n = 46$) & 0,130 & 0,109 & $-$0,022 ($-$0,098 s.d. 0,061) \\
+Kesenjangan $G$ & 0,353 & 0,330 & $-$0,023 ($-$0,136 s.d. 0,073) \\
 Laju prediksi Marah, Gelap-Sedang & 0,478 & 0,478 & 0 \\
 \bottomrule
 \end{tabular}
@@ -92,92 +103,157 @@ Laju prediksi Marah, Gelap-Sedang & 0,478 & 0,478 & 0 \\
 {\footnotesize $^{a}$Tanpa SK.}
 \end{table}
 
-SK kesenjangan masing-masing kondisi adalah [0,182; 0,540] untuk potongan asli dan [0,217; 0,447] untuk CLAHE. Uji McNemar (potongan yang hanya benar pada kondisi asli berbanding yang hanya benar pada CLAHE) menghasilkan 11 berbanding 6 ($p = 0,332$) untuk seluruh potongan, 9 berbanding 5 ($p = 0,424$) untuk Gelap, dan 2 berbanding 1 ($p = 1,000$) untuk Gelap-Sedang. Dengan pengelompokan 78 potongan, kesenjangan berubah dari 0,332 menjadi 0,319 (perubahan $-$0,012; SK 95\% [$-$0,098; 0,102]). Potongan Netral Gelap-Sedang yang diprediksi Marah berubah dari 12 menjadi 11 dari 21.
+SK kesenjangan adalah 0,182 sampai 0,540 untuk potongan asli dan 0,217 sampai 0,447 untuk potongan CLAHE. Uji McNemar, yang membandingkan potongan yang hanya benar pada kondisi asli dengan potongan yang hanya benar pada CLAHE, menghasilkan 11 berbanding 6 ($p = 0{,}332$) untuk seluruh potongan, 9 berbanding 5 ($p = 0{,}424$) untuk Gelap, dan 2 berbanding 1 ($p = 1{,}000$) untuk Gelap-Sedang. Dengan pengelompokan tervalidasi, kesenjangan berubah dari 0,332 menjadi 0,319, dengan perubahan $-$0,012 (SK 95\% $-$0,098 sampai 0,102). Jumlah potongan Netral Gelap-Sedang yang diprediksi Marah berubah dari 12 menjadi 11 dari 21. Pada 227 potongan, uji CLAHE awal mencatat hasil deskriptif yang searah, tanpa SK dan tanpa uji signifikansi (Tabel~\ref{tab:clahe-227}). CLAHE mengubah label prediksi pada 25,6\% potongan, tetapi laju prediksi Marah yang salah pada kelompok Gelap-Sedang tetap 35,4\%.
 
-\textbf{Bukti pendukung (227 potongan).} EXP-006 melaporkan akurasi keseluruhan 22,47\% menjadi 19,82\%, akurasi Gelap 27,67\% menjadi 25,16\%, dan akurasi Gelap-Sedang 10,77\% menjadi 7,69\%, tanpa SK dan tanpa uji signifikansi.
+\begin{table}[htbp]
+\centering
+\caption[Uji CLAHE awal pada 227 potongan]{Hasil deskriptif uji CLAHE awal pada 227 potongan dengan label putaran pertama, termasuk potongan Ambigu dan kelas jarang. Laju Marah salah adalah proporsi potongan yang diprediksi Marah padahal labelnya bukan Marah.}
+\label{tab:clahe-227}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{Akurasi} & \multicolumn{2}{c}{Laju Marah salah} \\
+Kelompok & Asli & CLAHE & Asli & CLAHE \\
+\midrule
+Semua ($n = 227$) & 0,225 & 0,198 & 0,176 & 0,181 \\
+Gelap ($n = 159$) & 0,277 & 0,252 & 0,107 & 0,113 \\
+Gelap-Sedang ($n = 65$) & 0,108 & 0,077 & 0,354 & 0,354 \\
+Gelap-Terang ($n = 3$) & 0,000 & 0,000 & 0,000 & 0,000 \\
+\bottomrule
+\end{tabular}
+\end{table} Gambar~\ref{fig:clahe-perubahan} menampilkan perubahan pada subset 135 potongan beserta SK-nya.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{../figures/research-tracking/figures/fig07_exp011_clahe.pdf}
-\caption[HSEmotion pada potongan asli dan CLAHE (EXP-011)]{EXP-011 (Protokol A, 135 potongan). (a) Akurasi, F1 makro, dan akurasi per kelompok HSEmotion pada potongan asli dan CLAHE. (b) Perubahan CLAHE $-$ asli dengan SK 95\%; seluruh SK memuat nol. Sumber: EXP-011.}
-\label{fig:clahe-contoh}
+\includegraphics[width=0.8\textwidth]{figures/naskah/fig_clahe_change}
+\caption[Perubahan akibat CLAHE]{Perubahan akurasi dan kesenjangan HSEmotion setelah CLAHE, dihitung sebagai CLAHE dikurangi potongan asli, pada subset 135 potongan dengan pengelompokan penuh. Garis horizontal adalah SK 95\%. Seluruh SK memuat nol.}
+\label{fig:clahe-perubahan}
 \end{figure}
 
 \subsection*{Interpretasi}
 
-Pengaruh CLAHE terhadap kesenjangan \textbf{tidak dapat disimpulkan} dari data ini: perubahan kesenjangan ($-$0,023) kecil dibanding lebar SK-nya, dan SK tersebut memuat nol pada kedua pengelompokan. Kesenjangan tetap besar, dan SK-nya tidak memuat nol, baik dengan maupun tanpa CLAHE. Akurasi turun sedikit, tetapi tidak satu pun SK perubahan akurasi yang tidak memuat nol, dan seluruh nilai $p$ McNemar $\geq 0,33$. Satu hal yang terlihat jelas adalah laju prediksi Marah pada Gelap-Sedang tidak berubah (0,478), sehingga konfigurasi ini tidak menyentuh pola kesalahan utama di balik kesenjangan pada RQ1. Arah hasil ini sejalan dengan hasil deskriptif EXP-006 pada 227 potongan.
+\reviewhighlight{Pengaruh CLAHE terhadap kesenjangan tidak dapat disimpulkan dari data ini.} Perubahan kesenjangan sebesar $-$0,023 kecil dibanding lebar SK-nya, dan SK tersebut memuat nol pada kedua pengelompokan. Kesenjangan tetap besar baik dengan maupun tanpa CLAHE. Laju prediksi Marah pada Gelap-Sedang juga tidak berubah, sehingga konfigurasi ini tidak menyentuh pola kesalahan utama yang ditemukan pada RQ1. Arah hasil ini sejalan dengan hasil deskriptif pada 227 potongan. Hasil ini tidak membuktikan bahwa CLAHE tidak berpengaruh. Pada sampel sekecil ini, hasil yang tidak signifikan berarti pengaruhnya tidak terdeteksi.
 
-Hasil ini \textbf{tidak} membuktikan bahwa CLAHE tidak berpengaruh. Hasil tidak signifikan pada sampel sekecil ini berarti pengaruhnya tidak terdeteksi, bukan berarti pengaruhnya nol.
+Hasil ini berbeda dari hasil \textit{Melanin-Aware} pada pengenalan identitas. Di sana, penyesuaian kontras berdasarkan kecerahan berbobot menaikkan akurasi, terutama pada wajah berkulit paling gelap \citep{purba2025melanin,purba2025framework}. Pada pengenalan ekspresi dalam tesis ini, varian penyesuaian yang sama tidak mengubah kesenjangan secara meyakinkan dan tidak mengurangi kesalahan Netral menjadi Marah. Satu penjelasan yang mungkin adalah bahwa pengenalan identitas bergantung pada detail wajah yang terbantu oleh kontras, sedangkan kesalahan ekspresi yang dominan di sini lebih banyak berasal dari perilaku model daripada dari kontras citra. Penjelasan ini belum diuji. Perbandingan ini juga tidak setara, karena tugas, data, metrik, dan konfigurasi CLAHE-nya berbeda.
 
 \subsection*{Keterbatasan}
 
-Yang diuji hanyalah satu konfigurasi CLAHE adaptif, dari \textit{notebook} eksploratif di luar \textit{pipeline} produksi, dalam satu kali jalan. Pada kelompok Gelap-Sedang hanya 3 prediksi yang berubah ke arah benar atau salah, sehingga daya uji per kelompok hampir tidak ada. Hasil ini tidak berlaku untuk konfigurasi CLAHE lain atau untuk CLAHE sebagai teknik secara umum.
+Yang diuji hanya satu konfigurasi CLAHE adaptif dalam satu kali jalan. Pada kelompok Gelap-Sedang hanya tiga prediksi yang berubah dari salah ke benar atau sebaliknya, sehingga daya uji per kelompok hampir tidak ada. Hasil ini tidak berlaku untuk konfigurasi CLAHE lain atau untuk CLAHE secara umum.
 
-\section{RQ3: ArcFace + Regresi Logistik Berbanding HSEmotion}
+\section{RQ3: ArcFace dengan LR Dibandingkan dengan HSEmotion}
 \label{sec:rq3-results}
 
-\textbf{Perbandingan ini dijalankan sebelum pertanyaan penelitian tesis ini dirumuskan.} Hasilnya dilaporkan sebagai analisis retrospektif atas bukti yang sudah ada, bukan uji konfirmatif yang dirancang di muka (Bab~\ref{chap:introduction} \S\ref{sec:rq}).
+Perbandingan ini dijalankan sebelum pertanyaan penelitian dirumuskan, sehingga hasilnya dilaporkan sebagai analisis retrospektif (Bab~\ref{chap:introduction} \S\ref{sec:rq}).
 
 \subsection*{Temuan}
 
 \begin{table}[htbp]
 \centering
-\caption[Perbandingan HSEmotion dan ArcFace+Regresi Logistik]{HSEmotion berbanding ArcFace + Regresi Logistik, subset 135 potongan, lima kelas. Sumber: EXP-007 (keseluruhan) dan EXP-010 (per kelompok).}
+\caption[HSEmotion dan ArcFace dengan LR]{HSEmotion dan ArcFace dengan LR pada subset 135 potongan, lima kelas, pengelompokan penuh. SK 95\% dari \textit{bootstrap} berkelompok.}
 \label{tab:rq3-comparison}
 \begin{tabular}{lrr}
 \toprule
 Metrik & HSEmotion & ArcFace + LR \\
 \midrule
 Akurasi & 0,363 & 0,407 \\
-SK 95\% akurasi & [0,269; 0,467] & [0,338; 0,481] \\
+SK 95\% akurasi & 0,269 s.d. 0,467 & 0,338 s.d. 0,481 \\
 F1 makro & 0,249 & 0,272 \\
 \midrule
 Akurasi Gelap ($n = 89$) & 0,483 & 0,449 \\
 Akurasi Gelap-Sedang ($n = 46$) & 0,130 & 0,326 \\
-Kesenjangan & 0,353 & 0,123 \\
-SK 95\% kesenjangan & [0,182; 0,540] & [$-$0,038; 0,282] \\
+Kesenjangan $G$ & 0,353 & 0,123 \\
+SK 95\% kesenjangan & 0,182 s.d. 0,540 & $-$0,038 s.d. 0,282 \\
 Akurasi kelompok terburuk & 0,130 & 0,326 \\
-SK 95\% kelompok terburuk & [0,029; 0,250] & [0,179; 0,442] \\
+SK 95\% kelompok terburuk & 0,029 s.d. 0,250 & 0,179 s.d. 0,442 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Secara keseluruhan, uji McNemar pada 46 prediksi yang tidak sepakat (20 hanya benar pada HSEmotion, 26 hanya benar pada ArcFace + LR) menghasilkan $p = 0,4614$. Per kelompok, uji McNemar menghasilkan 18 berbanding 15 ($p = 0,728$) pada Gelap dan 2 berbanding 11 ($p = 0,022$) pada Gelap-Sedang. Selisih kesenjangan kedua model (kesenjangan HSEmotion dikurangi kesenjangan ArcFace + LR) adalah 0,229 (SK 95\% [0,054; 0,442]) dengan pengelompokan 135 potongan, tetapi 0,188 (SK 95\% [$-$0,083; 0,477]) dengan pengelompokan 78 potongan. Pada pengelompokan 78 potongan, kesenjangan ArcFace + LR adalah 0,144 (SK 95\% [$-$0,086; 0,410]).
+Tabel~\ref{tab:rq3-comparison} merangkum perbandingan kedua model. Secara keseluruhan, uji McNemar pada 46 prediksi yang tidak sepakat (20 hanya benar pada HSEmotion dan 26 hanya benar pada ArcFace dengan LR) menghasilkan $p = 0{,}4614$. Per kelompok, uji McNemar menghasilkan 18 berbanding 15 ($p = 0{,}728$) pada Gelap dan 2 berbanding 11 ($p = 0{,}022$) pada Gelap-Sedang. Selisih kesenjangan kedua model, yaitu kesenjangan HSEmotion dikurangi kesenjangan ArcFace dengan LR, adalah 0,229 (SK 95\% 0,054 sampai 0,442) dengan pengelompokan penuh. Dengan pengelompokan tervalidasi, selisih ini adalah 0,188 (SK 95\% $-$0,083 sampai 0,477), dan kesenjangan ArcFace dengan LR adalah 0,144 (SK 95\% $-$0,086 sampai 0,410). Hasil lengkap kedua pengelompokan dan seluruh uji statistik ada pada Lampiran~\ref{app:tabel}.
 
-Di dalam kelas, \textit{recall} Netral ArcFace + LR adalah 0,491 pada Gelap dan 0,286 pada Gelap-Sedang; \textit{recall} Senang adalah 0,611 dan 0,429. Karena label ArcFace + LR hanya lima kelas, model ini secara struktural tidak bisa memprediksi Marah. Kesalahan Netral-nya tersebar ke beberapa kelas (43 dari 76 potongan Netral salah; Senang 15, Sedih 14, Takut 8, Terkejut 6), sedangkan 18 dari 34 kesalahan Netral HSEmotion terkonsentrasi pada Marah (EXP-008).
+Di dalam kelas, \textit{recall} Netral ArcFace dengan LR adalah 0,491 pada Gelap dan 0,286 pada Gelap-Sedang, sedangkan \textit{recall} Senang adalah 0,611 dan 0,429. Model ini hanya mengenal lima kelas sehingga tidak dapat memprediksi Marah. Kesalahan Netralnya tersebar ke beberapa kelas, yaitu 43 dari 76 potongan Netral salah dengan rincian Senang 15, Sedih 14, Takut 8, dan Terkejut 6. Sebaliknya, 18 dari 34 kesalahan Netral HSEmotion jatuh pada Marah. Gambar~\ref{fig:tujuan-netral} membandingkan ke mana potongan Netral diprediksi oleh kedua model, dan Tabel~\ref{tab:per-kelas} serta Gambar~\ref{fig:cm-135} merinci kinerja per kelas.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/naskah/fig_app_neutral}
+\caption[Prediksi untuk potongan berlabel Netral]{Kelas yang diprediksi untuk 76 potongan berlabel Netral pada subset 135 potongan. Tanda t/a menunjukkan kelas yang tidak dapat diprediksi oleh ArcFace dengan LR.}
+\label{fig:tujuan-netral}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption[Kinerja per kelas kedua model]{Presisi, \textit{recall}, dan F1 per kelas untuk HSEmotion dan ArcFace dengan LR pada subset 135 potongan.}
+\label{tab:per-kelas}
+\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & & \multicolumn{3}{c}{HSEmotion} & \multicolumn{3}{c}{ArcFace + LR} \\
+Kelas & $n$ & Presisi & \textit{Recall} & F1 & Presisi & \textit{Recall} & F1 \\
+\midrule
+Netral & 76 & 0,750 & 0,553 & 0,636 & 0,717 & 0,434 & 0,541 \\
+Senang & 32 & 1,000 & 0,125 & 0,222 & 0,405 & 0,531 & 0,459 \\
+Sedih & 12 & 0,167 & 0,083 & 0,111 & 0,136 & 0,250 & 0,176 \\
+Terkejut & 8 & 1,000 & 0,125 & 0,222 & 0,143 & 0,250 & 0,182 \\
+Takut & 7 & 0,032 & 0,143 & 0,053 & 0,000 & 0,000 & 0,000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/naskah/fig_app_cm135}
+\caption[Matriks kebingungan kedua model pada subset 135 potongan]{Matriks kebingungan pada subset 135 potongan. (a) HSEmotion, dengan kolom Lain untuk prediksi di luar lima kelas evaluasi, hampir seluruhnya Marah. (b) ArcFace dengan LR. Baris adalah label putaran pertama.}
+\label{fig:cm-135}
+\end{figure}
+
+Kedua model gagal dengan cara yang berbeda. HSEmotion sangat jarang memprediksi Senang dan Terkejut, tetapi hampir selalu benar ketika memprediksinya, sehingga presisinya tinggi dan \textit{recall}-nya rendah. HSEmotion juga sering memprediksi Takut, dengan presisi hanya 0,032. ArcFace dengan LR menyebarkan prediksinya lebih merata ke semua kelas, yang menaikkan \textit{recall} Senang tetapi menurunkan presisi kelas-kelas kecil. Gambar~\ref{fig:akurasi-kelompok} menampilkan akurasi per kelompok untuk ketiga kondisi, dan Gambar~\ref{fig:kesenjangan} menampilkan kesenjangannya.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/naskah/fig_group_accuracy_lines}
+\caption[Akurasi per kelompok untuk tiga kondisi model]{Akurasi per kelompok kecerahan untuk tiga kondisi model pada subset 135 potongan dengan pengelompokan penuh. Kemiringan tiap garis menggambarkan kesenjangan. Garis vertikal adalah SK 95\%. SK akurasi per kelompok tidak disimpan untuk ArcFace dengan LR, sehingga titiknya ditampilkan tanpa SK.}
+\label{fig:akurasi-kelompok}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/naskah/fig_gap_forest}
+\caption[Kesenjangan akurasi untuk tiga kondisi model]{Kesenjangan akurasi (Gelap dikurangi Gelap-Sedang) dengan SK 95\% untuk tiga kondisi model pada subset 135 potongan dengan pengelompokan penuh. Garis putus-putus menandai kesenjangan nol.}
+\label{fig:kesenjangan}
+\end{figure}
 
 \subsection*{Interpretasi}
 
-Kesenjangan ArcFace + LR lebih kecil, dan SK-nya memuat nol. Pengecilan ini berasal dari akurasi Gelap-Sedang yang lebih tinggi (0,326 berbanding 0,130), bukan dari akurasi Gelap yang lebih baik (0,449 berbanding 0,483). Namun, bahwa ArcFace + LR mengurangi kesenjangan \textbf{masih bersifat indikatif, belum terbukti}: SK selisih kesenjangan tidak memuat nol dengan pengelompokan 135 potongan, tetapi memuat nol dengan pengelompokan 78 potongan. Uji McNemar Gelap-Sedang ($p = 0,022$) adalah satu dari beberapa uji per kelompok yang tidak dikoreksi, sehingga juga dibaca sebagai eksploratif. Secara keseluruhan, akurasi kedua model tidak berbeda secara signifikan, dan keduanya berkinerja rendah secara absolut (F1 makro di bawah 0,28).
+Kesenjangan ArcFace dengan LR lebih kecil dan SK-nya memuat nol. Pengecilan ini berasal dari akurasi Gelap-Sedang yang lebih tinggi (0,326 berbanding 0,130), bukan dari akurasi Gelap yang lebih baik (0,449 berbanding 0,483). \reviewhighlight{Namun, pengurangan kesenjangan ini masih bersifat indikatif dan belum terbukti}, karena SK selisih kesenjangan tidak memuat nol dengan pengelompokan penuh tetapi memuat nol dengan pengelompokan tervalidasi. Uji McNemar Gelap-Sedang ($p = 0{,}022$) adalah salah satu dari beberapa uji per kelompok yang tidak dikoreksi sehingga juga dibaca sebagai eksploratif. Akurasi keseluruhan kedua model tidak berbeda secara signifikan, dan keduanya berkinerja rendah secara absolut dengan F1 makro di bawah 0,28.
 
-Sebagian keunggulan ArcFace + LR pada Gelap-Sedang dapat berkaitan dengan ketidakmampuannya memprediksi Marah: kesalahan Netral$\to$Marah, yang dominan pada HSEmotion di kelompok ini, tidak mungkin terjadi pada ArcFace + LR. Data ini tidak memisahkan kontribusi faktor tersebut dari kontribusi representasi \textit{embedding} itu sendiri.
+Sebagian keunggulan ArcFace dengan LR pada Gelap-Sedang dapat berkaitan dengan ketidakmampuannya memprediksi Marah. Kesalahan Netral menjadi Marah, yang dominan pada HSEmotion di kelompok ini, tidak mungkin terjadi pada model ini. Data ini tidak memisahkan kontribusi faktor tersebut dari kontribusi representasi \textit{embedding} itu sendiri.
 
 \subsection*{Keterbatasan}
 
-Selain sifat retrospektifnya, kedua model tidak dievaluasi dengan protokol yang sama: HSEmotion dipakai apa adanya, sedangkan prediksi ArcFace + LR berasal dari validasi silang berkelompok lima-lipatan. Kelompok Gelap-Sedang hanya berisi 46 potongan.
+Kedua model tidak dievaluasi dengan protokol yang sama. HSEmotion dipakai apa adanya, sedangkan prediksi ArcFace dengan LR berasal dari validasi silang lima lipatan pada sampel ini, yang dapat terlalu optimistis karena orang yang sama mungkin muncul pada lipatan latih dan uji (Bab~\ref{chap:methodology} \S\ref{sec:leakage}). Kelompok Gelap-Sedang hanya berisi 46 potongan.
 
-\section{Protokol B: Analisis Sensitivitas terhadap Pelabelan Ulang (EXP-012)}
+\section{Protokol B: Analisis Sensitivitas terhadap Pelabelan Ulang}
 \label{sec:protocol-b-results}
 
-Bagian ini melaporkan analisis sensitivitas EXP-012 (Bab~\ref{chap:methodology} \S\ref{sec:protocol-b}). Hasilnya \textbf{tidak dapat dibandingkan langsung} dengan RQ1 sampai RQ3: Protokol A memakai 135 potongan, label putaran pertama, dan lima kelas, sedangkan Protokol B memakai 72 potongan, label putaran kedua, dan empat kelas. Keduanya adalah tugas klasifikasi yang berbeda.
+Bagian ini melaporkan analisis sensitivitas pelabelan ulang (Bab~\ref{chap:methodology} \S\ref{sec:protocol-b}). \reviewhighlight{Hasilnya tidak dapat dibandingkan langsung dengan RQ1 sampai RQ3}, karena Protokol A memakai 135 potongan, label putaran pertama, dan lima kelas, sedangkan Protokol B memakai 72 potongan, label putaran kedua, dan empat kelas.
 
 \subsection*{Temuan}
 
 \begin{table}[htbp]
 \centering
-\caption[Kinerja ArcFace + LR yang dilatih ulang pada label putaran kedua]{ArcFace + LR yang dilatih ulang pada label putaran kedua (Protokol B, 72 potongan, empat kelas), prediksi \textit{out-of-fold}. SK 95\% \textit{bootstrap} berkelompok. Sumber: EXP-012.}
+\caption[ArcFace dengan LR yang dilatih ulang pada label putaran kedua]{ArcFace dengan LR yang dilatih ulang pada label putaran kedua (Protokol B, 72 potongan, empat kelas, Gelap 46 dan Gelap-Sedang 26). Prediksi berasal dari validasi silang. SK 95\% dari \textit{bootstrap} berkelompok.}
 \label{tab:protocol-b}
 \small
 \begin{tabular}{lrr}
 \toprule
 Metrik & Nilai & SK 95\% \\
 \midrule
-Akurasi & 0,611 & [0,528; 0,714] \\
-F1 makro & 0,482 & -- \\
-Akurasi Gelap ($n = 46$) & 0,543 & [0,455; 0,658] \\
-Akurasi Gelap-Sedang ($n = 26$) & 0,731 & [0,522; 0,897] \\
-Kesenjangan (Gelap $-$ Gelap-Sedang) & $-$0,187 & [$-$0,388; 0,079] \\
-Akurasi kelompok terburuk & 0,543 & [0,450; 0,649] \\
+Akurasi & 0,611 & 0,528 s.d. 0,714 \\
+F1 makro & 0,482 & \\
+Akurasi Gelap ($n = 46$) & 0,543 & 0,455 s.d. 0,658 \\
+Akurasi Gelap-Sedang ($n = 26$) & 0,731 & 0,522 s.d. 0,897 \\
+Kesenjangan $G$ & $-$0,187 & $-$0,388 s.d. 0,079 \\
+Akurasi kelompok terburuk & 0,543 & 0,450 s.d. 0,649 \\
 \midrule
 F1 Senang ($n = 30$) & 0,727 & \\
 F1 Netral ($n = 23$) & 0,619 & \\
@@ -187,69 +263,74 @@ F1 Sedih ($n = 7$) & 0,000 & \\
 \end{tabular}
 \end{table}
 
-Tabel~\ref{tab:protocol-b} dan Gambar~\ref{fig:protocol-b-cm} merangkum hasilnya. Tidak satu pun dari tujuh potongan Sedih diprediksi benar; lima di antaranya diprediksi Netral. Pada 70 potongan yang sama dan dinilai terhadap label putaran kedua (Gambar~\ref{fig:protocol-b-perf}), model yang dilatih ulang mencapai akurasi 0,614 dan F1 makro 0,484, ArcFace + LR dari EXP-007 (dilatih pada label putaran pertama) 0,414 dan 0,350, dan HSEmotion 0,157 dan 0,169. Uji McNemar model yang dilatih ulang terhadap HSEmotion menghasilkan 38 berbanding 6 ($p < 0,001$), dan terhadap ArcFace + LR EXP-007 19 berbanding 5 ($p = 0,007$; selisih akurasi 0,200, SK 95\% [0,045; 0,327]). Kesenjangan HSEmotion pada 70 potongan ini adalah 0,182 (SK 95\% [0,024; 0,339]).
+Tabel~\ref{tab:protocol-b} merangkum kinerja model yang dilatih ulang. Tidak satu pun dari tujuh potongan Sedih diprediksi benar, dan lima di antaranya diprediksi Netral (Gambar~\ref{fig:protokol-b}). Pada 70 potongan yang sama yang dinilai terhadap label putaran kedua, model yang dilatih ulang mencapai akurasi 0,614 dan F1 makro 0,484. ArcFace dengan LR dari Protokol A, yang dilatih pada label putaran pertama, mencapai 0,414 dan 0,350, sedangkan HSEmotion mencapai 0,157 dan 0,169. Uji McNemar model yang dilatih ulang terhadap HSEmotion menghasilkan 38 berbanding 6 ($p < 0{,}001$). Terhadap ArcFace dengan LR dari Protokol A, hasilnya 19 berbanding 5 ($p = 0{,}007$) dengan selisih akurasi 0,200 (SK 95\% 0,045 sampai 0,327). Kesenjangan HSEmotion pada 70 potongan ini adalah 0,182 (SK 95\% 0,024 sampai 0,339).
 
-Perubahan label sendiri sudah menggeser angka secara besar. Pada 68 potongan yang berlabel salah satu dari empat kelas pada putaran kedua, prediksi HSEmotion yang tidak berubah mencapai akurasi 0,279 terhadap label putaran pertama, tetapi 0,162 terhadap label putaran kedua. Label kedua putaran sama pada 58,8\% dari potongan ini.
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.85\textwidth]{../figures/research-tracking/figures/fig08_exp012_performance.pdf}
-\caption[Kinerja tiga model pada 70 potongan yang sama, label putaran kedua (EXP-012)]{EXP-012 (Protokol B): akurasi (SK 95\%) dan F1 makro pada 70 potongan yang sama, dinilai terhadap label putaran kedua, untuk ArcFace + LR yang dilatih ulang, HSEmotion, dan ArcFace + LR dari EXP-007. Sumber: EXP-012.}
-\label{fig:protocol-b-perf}
-\end{figure}
+Perubahan label saja sudah menggeser angka secara besar. Pada 68 potongan yang berlabel salah satu dari empat kelas pada putaran kedua, prediksi HSEmotion yang sama mencapai akurasi 0,279 terhadap label putaran pertama tetapi 0,162 terhadap label putaran kedua. Label kedua putaran sama pada 58,8\% potongan tersebut.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{../figures/research-tracking/figures/fig09_exp012_confusion_per_class.pdf}
-\caption[Matriks kebingungan dan F1 per kelas (EXP-012)]{EXP-012, ArcFace + LR yang dilatih ulang, prediksi \textit{out-of-fold} pada 72 potongan: (a) matriks kebingungan; (b) F1 per kelas. Sumber: EXP-012.}
-\label{fig:protocol-b-cm}
+\includegraphics[width=\textwidth]{figures/naskah/fig_relabel}
+\caption[Hasil analisis sensitivitas pelabelan ulang]{Hasil Protokol B. (a) Akurasi dengan SK 95\% dan F1 makro untuk tiga model pada 70 potongan yang sama, dinilai terhadap label putaran kedua. (b) Matriks kebingungan ArcFace dengan LR yang dilatih ulang pada 72 potongan. Baris adalah label putaran kedua dan kolom adalah prediksi.}
+\label{fig:protokol-b}
 \end{figure}
 
 \subsection*{Interpretasi}
 
-Kenaikan akurasi dari 0,407 (Protokol A) menjadi 0,611 (Protokol B) \textbf{tidak dapat dibaca sebagai perbaikan model}. Algoritma dan fitur yang dipakai sama; yang berubah adalah label, potongan yang dikeluarkan, dan himpunan kelas. Model yang dilatih ulang juga dinilai terhadap label yang sama dengan label pelatihannya, sedangkan ArcFace + LR EXP-007 dilatih pada label putaran pertama. Tugas empat kelas lebih mudah daripada tugas lima kelas, dan pengecualian 148 potongan Ambigu menyisakan wajah yang lebih jelas. Masing-masing faktor ini dapat menaikkan akurasi tanpa perubahan apa pun pada model.
+Kenaikan akurasi dari 0,407 pada Protokol A menjadi 0,611 pada Protokol B tidak dapat dibaca sebagai perbaikan model. Algoritma dan fiturnya sama, sedangkan label, potongan yang dikeluarkan, dan himpunan kelasnya berubah. Model yang dilatih ulang juga dinilai terhadap label yang sama dengan label pelatihannya. Tugas empat kelas lebih mudah daripada tugas lima kelas, dan pengecualian 148 potongan Ambigu menyisakan wajah yang lebih jelas. Masing-masing faktor ini dapat menaikkan akurasi tanpa perubahan apa pun pada model.
 
-Kesenjangan model yang dilatih ulang tidak dapat dibedakan dari nol (SK $-$0,388 sampai 0,079). Titik estimasinya bahkan lebih tinggi untuk Gelap-Sedang, tetapi dengan 26 potongan Gelap-Sedang arah ini tidak dapat diandalkan. \textbf{Tidak ada perbaikan keadilan yang dapat dinyatakan dari Protokol B.} HSEmotion masih menunjukkan kesenjangan positif pada potongan ini, searah dengan Protokol A, tetapi pada jumlah potongan yang jauh lebih kecil. Pengenalan Sedih tetap buruk.
-
-Temuan yang paling kuat dari Protokol B justru tentang data: hasil evaluasi sangat peka terhadap pelabelan ulang dan terhadap keputusan mengeluarkan potongan berkualitas rendah.
+Kesenjangan model yang dilatih ulang tidak dapat dibedakan dari nol. Titik estimasinya lebih tinggi untuk Gelap-Sedang, tetapi dengan 26 potongan Gelap-Sedang arah ini tidak dapat diandalkan. \reviewhighlight{Tidak ada perbaikan keadilan yang dapat dinyatakan dari Protokol B.} HSEmotion masih menunjukkan kesenjangan positif pada potongan ini, searah dengan Protokol A, tetapi pada jumlah potongan yang jauh lebih kecil. Temuan Protokol B yang paling kuat justru menyangkut data, yaitu bahwa hasil evaluasi sangat peka terhadap pelabelan ulang dan terhadap keputusan mengeluarkan potongan berkualitas rendah.
 
 \subsection*{Keterbatasan}
 
-Protokol B hanya berisi 72 potongan dalam 14 blok temporal; Gelap-Sedang 26 potongan dengan satu potongan Sedih; Takut dan Jijik tidak dievaluasi. Label putaran kedua dibuat oleh satu anotator dengan 74\% anotasi bertingkat keyakinan Rendah. Pengecualian Ambigu tidak acak. Tanpa identitas subjek, orang yang sama dapat muncul pada lipatan latih dan uji.
+Protokol B hanya berisi 72 potongan dalam 14 blok waktu. Kelompok Gelap-Sedang berisi 26 potongan dengan hanya satu potongan Sedih, dan kelas Takut serta Jijik tidak dievaluasi. Label putaran kedua dibuat oleh satu anotator dengan 74\% anotasi bertingkat keyakinan rendah, dan pengecualian potongan Ambigu tidak acak.
+
+\section{Analisis Sensitivitas terhadap Perancu Adegan}
+\label{sec:scene-sensitivity}
+
+Kelompok Gelap-Sedang tidak tersebar merata pada rekaman. Ke-135 potongan berasal dari 41 \textit{frame} dalam 16 blok waktu, dan 22 dari 46 potongan Gelap-Sedang berada pada tiga blok saja. Karena itu, sebagian kesenjangan dapat berasal dari adegan atau pencahayaan tempat potongan diambil, bukan dari kelompok kecerahan. Dua pemeriksaan eksploratif dijalankan pada prediksi yang tersimpan, tanpa melatih atau menjalankan ulang model (\texttt{tools/\allowbreak analyze\_sensitivity\_135.py}). Nilai pada sampel penuh dari skrip ini sama dengan nilai pada \S\ref{sec:rq1-results} sampai \S\ref{sec:rq3-results}.
+
+Pemeriksaan pertama hanya memakai \textit{frame} yang memuat potongan dari kedua kelompok, sehingga kedua kelompok berbagi adegan dan pencahayaan yang sama pada saat itu. Subset ini berisi 78 potongan dari 20 \textit{frame} dan 10 blok waktu, yaitu 47 potongan Gelap dan 31 Gelap-Sedang. Pemeriksaan kedua menghitung ulang kesenjangan dengan mengeluarkan satu blok waktu setiap kali, sebanyak 16 kali. Tabel~\ref{tab:sensitivitas} merangkum hasilnya.
+
+\begin{table}[htbp]
+\centering
+\caption[Analisis sensitivitas kesenjangan]{Kesenjangan akurasi (Gelap dikurangi Gelap-Sedang) pada subset \textit{frame} yang memuat kedua kelompok (78 potongan) dan rentangnya ketika satu blok waktu dikeluarkan (16 pengeluaran, sampel penuh). SK 95\% dari \textit{bootstrap} atas blok waktu, 2.000 kali, \textit{seed} 42, bersifat perkiraan.}
+\label{tab:sensitivitas}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.6cm}>{\centering\arraybackslash}p{2.0cm}>{\centering\arraybackslash}p{2.5cm}>{\centering\arraybackslash}p{3.3cm}>{\centering\arraybackslash}p{2.3cm}}
+\toprule
+Kondisi & Kesenjangan dalam \textit{frame} & SK 95\% & Perubahan terhadap HSEmotion (SK 95\%) & Rentang tanpa satu blok \\
+\midrule
+HSEmotion & 0,467 & 0,304 s.d. 0,667 & & 0,308 s.d. 0,402 \\
+CLAHE + HSEmotion & 0,467 & 0,390 s.d. 0,548 & 0,000 ($-$0,146 s.d. 0,116) & 0,294 s.d. 0,357 \\
+ArcFace + LR & 0,209 & 0,033 s.d. 0,432 & $-$0,258 ($-$0,562 s.d. 0,004) & 0,079 s.d. 0,168 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\reviewhighlight{Kesenjangan HSEmotion tetap terlihat pada subset \textit{frame} yang memuat kedua kelompok}, sehingga perbedaan adegan antar-\textit{frame} saja tidak cukup untuk menjelaskannya. Kesenjangan itu juga tidak bergantung pada satu blok waktu tertentu. Pemeriksaan ini tidak menghilangkan perbedaan pencahayaan di dalam satu \textit{frame}, kemunculan orang yang sama, maupun pengaruh rekaman sumber. Pada subset ini CLAHE tidak mengubah kesenjangan sama sekali. Perubahan kesenjangan ArcFace dengan LR terhadap HSEmotion memuat nol, sehingga tetap bersifat indikatif. Subset ini hanya memiliki 10 blok waktu, sehingga selang kepercayaannya lebih kasar daripada selang pada sampel penuh yang sudah didasarkan pada hanya 16 blok.
 
 \section{Pembahasan Lintas Pertanyaan Penelitian}
 \label{sec:results-synthesis}
 
-Jika dibaca bersama, ketiga hasil menunjukkan pola berikut pada sampel ini. Kesenjangan antara potongan Gelap dan Gelap-Sedang pada HSEmotion besar dan konsisten (RQ1). Mengubah citra masukan dengan konfigurasi CLAHE yang diuji tidak menghasilkan perubahan kesenjangan yang dapat disimpulkan (RQ2). Mengganti klasifier dengan ArcFace + LR menghasilkan kesenjangan yang lebih kecil, tetapi dengan bukti yang belum cukup kuat untuk dinyatakan terbukti (RQ3). Pola kesalahan Netral$\to$Marah pada kelompok Gelap-Sedang muncul sebagai benang merah: pola ini menjelaskan sebagian besar kesenjangan HSEmotion, tidak berubah oleh CLAHE, dan tidak dapat terjadi pada ArcFace + LR.
+Dibaca bersama, ketiga hasil membentuk pola yang konsisten pada sampel ini. HSEmotion menunjukkan kesenjangan yang besar antara potongan Gelap dan Gelap-Sedang (RQ1). Mengubah citra masukan dengan konfigurasi CLAHE yang diuji tidak menghasilkan perubahan kesenjangan yang dapat disimpulkan (RQ2). Mengganti klasifier dengan ArcFace dan LR menghasilkan kesenjangan yang lebih kecil, tetapi bukti untuk pengurangan ini belum cukup kuat (RQ3). Gambar~\ref{fig:akurasi-kelompok} merangkum pola tersebut. Garis HSEmotion dan CLAHE hampir sejajar dan sama-sama curam, sedangkan garis ArcFace dengan LR lebih landai. Kesalahan Netral menjadi Marah pada kelompok Gelap-Sedang menjadi benang merahnya. Kesalahan ini menjelaskan sebagian besar kesenjangan HSEmotion, tidak berubah oleh CLAHE, dan tidak dapat terjadi pada ArcFace dengan LR.
 
-Analisis sensitivitas Protokol B (\S\ref{sec:protocol-b-results}) menambahkan satu catatan penting: angka-angka ini bergantung pada label. Ketika potongan dilabel ulang dan potongan yang ciri wajahnya tidak cukup terlihat dikeluarkan, akurasi dan kesenjangan berubah besar, sementara model dan fiturnya tetap sama. Gambar~\ref{fig:subgroup-protocols} menampilkan akurasi per kelompok dan kesenjangan untuk kedua protokol dalam panel terpisah. Kedua panel tidak boleh dibaca sebagai perbandingan langsung.
+Analisis sensitivitas menambahkan satu catatan penting. Ketika potongan dilabel ulang dan potongan yang ciri wajahnya tidak cukup terlihat dikeluarkan, akurasi dan kesenjangan berubah besar meskipun model dan fiturnya tetap. Pada data semacam ini, kualitas label membatasi kesimpulan sama kuatnya dengan perilaku model.
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\textwidth]{../figures/research-tracking/figures/fig10_dark_vs_medium_dark.pdf}
-\caption[Akurasi Gelap dan Gelap-Sedang serta kesenjangannya menurut protokol]{Akurasi kelompok Gelap dan Gelap-Sedang (kiri) dan kesenjangan Gelap $-$ Gelap-Sedang (kanan) dengan SK 95\%, satu baris per protokol. Atas: Protokol A (EXP-010/011, 135 potongan, label putaran pertama, lima kelas). Bawah: Protokol B (EXP-012, label putaran kedua, empat kelas). EXP-010 tidak menyimpan SK akurasi per kelompok untuk ArcFace + LR, sehingga titiknya ditampilkan tanpa batang galat. Sumber: EXP-010, EXP-011, dan EXP-012.}
-\label{fig:subgroup-protocols}
-\end{figure}
+Hasil ini sejalan dengan literatur evaluasi per kelompok yang dibahas pada Bab~\ref{chap:literature-review}. Akurasi keseluruhan kedua model tidak berbeda secara signifikan, tetapi perilaku per kelompoknya berbeda. Bagi arah penelitian menuju model terpadu, hasil ini menunjukkan dua hal. Model FER terlatih yang dipakai apa adanya belum dapat diandalkan untuk potongan Gelap-Sedang pada data ini, dan perbaikan kontras sederhana tidak cukup. Penggantian klasifier tampak lebih menjanjikan, tetapi perlu diuji dengan rancangan yang ditetapkan di muka dan data yang lebih besar.
 
-Pembacaan ini sejalan dengan literatur evaluasi bertingkat-subkelompok yang dibahas pada Bab~\ref{chap:literature-review}, yang menekankan pelaporan kinerja per kelompok, bukan hanya akurasi agregat: akurasi keseluruhan kedua model tidak berbeda secara signifikan, tetapi perilaku per kelompoknya berbeda. Variabel kelompok dalam tesis ini adalah kecerahan piksel, sehingga sebagian kesenjangan mungkin mencerminkan kondisi pencahayaan, bukan warna kulit.
-
-Tesis ini \textbf{tidak} mengklaim: kesenjangan antara kulit terang dan gelap (tidak ada potongan terang dalam data); hubungan sebab-akibat antara warna kulit dan kinerja model; berlakunya hasil ini di luar satu film sumber, atau bagi masyarakat Papua secara umum; maupun bahwa salah satu model ``adil''.
+Tesis ini tidak mengklaim kesenjangan antara kulit terang dan gelap, hubungan sebab-akibat antara warna kulit dan kinerja model, berlakunya hasil di luar rekaman sumber atau bagi masyarakat Papua secara umum, maupun bahwa salah satu model sudah adil.
 
 \section{Keterbatasan Hasil}
 \label{sec:results-limitations}
 
-Keterbatasan berikut berlaku untuk seluruh bab ini dan dinyatakan sekali di sini.
-\begin{itemize}
-  \item \textbf{Proksi kelompok.} Kelompok adalah ember kecerahan luminans LAB yang dihitung dari piksel, bercampur dengan pencahayaan, dan bukan ukuran pigmentasi atau etnis yang tervalidasi. Hanya dua kelompok, keduanya gelap, yang tersedia.
-  \item \textbf{Ukuran kelompok.} Gelap-Sedang berisi 46 potongan pada Protokol A (Takut dan Terkejut masing-masing hanya 2) dan 26 potongan pada Protokol B (Sedih hanya 1).
-  \item \textbf{Satu sumber dan satu anotator.} Seluruh potongan berasal dari satu film dokumenter; kedua putaran label dibuat oleh satu anotator tanpa ukuran kesepakatan, dan tidak ada anotator kedua.
-  \item \textbf{Ketidakpastian label dan kualitas gambar.} Pada putaran kedua, 148 dari 227 potongan diberi label Ambigu karena ciri wajahnya tidak cukup terlihat, dan pengecualian ini tidak acak. Label kedua putaran hanya sama pada 58,8\% potongan yang dibandingkan.
-  \item \textbf{Tanpa identitas subjek.} Validasi silang dan \textit{bootstrap} atas blok waktu 3-\textit{frame} hanya sebagian mengatasi kemunculan orang yang sama pada beberapa potongan.
-  \item \textbf{Analisis retrospektif dan uji berganda.} RQ3 dan prediksi CLAHE mendahului rumusan RQ; uji per kelompok tidak dikoreksi untuk perbandingan berganda.
-  \item \textbf{Persetujuan dan asal-usul data.} Dasar persetujuan penggunaan wajah dan asal-usul rekaman sumber belum terdokumentasi.
-\end{itemize}
+Beberapa keterbatasan berlaku untuk seluruh bab ini. Kelompok kecerahan adalah kategori skor $L^*$ yang dihitung dari piksel dan ikut dipengaruhi pencahayaan, bukan pigmentasi atau etnis yang tervalidasi, dan hanya dua kelompok gelap yang tersedia. Ukuran kelompok Gelap-Sedang kecil, yaitu 46 potongan pada Protokol A dengan Takut dan Terkejut masing-masing dua potongan, dan 26 potongan pada Protokol B dengan hanya satu potongan Sedih.
 
-\section{Status Pekerjaan Pendukung: Papuan V2 dan Titik-Fitur Wajah}
+Skor kecerahan berbobot yang sama dipakai untuk membentuk kelompok dan untuk mengatur kekuatan CLAHE. Akibatnya, intervensi RQ2 bekerja paling kuat tepat pada potongan yang menentukan kelompok Gelap, sehingga pengaruh CLAHE dan pengaruh pengelompokan tidak sepenuhnya terpisah. Seluruh potongan berasal dari satu rekaman video, dan menurut indeks \textit{frame}-nya kemungkinan dari segmen yang pendek (Bab~\ref{chap:methodology} \S\ref{sec:frame-sampling}). Kedua putaran label dibuat oleh satu anotator tanpa ukuran kesepakatan. Pada putaran kedua, 148 dari 227 potongan diberi label Ambigu, pengecualiannya tidak acak, dan label kedua putaran hanya sama pada 58,8\% potongan yang dibandingkan.
+
+Data tidak memiliki identitas subjek, sehingga validasi silang dan \textit{bootstrap} atas blok waktu tiga \textit{frame} hanya sebagian mencegah orang yang sama muncul pada data latih dan uji. Seluruh selang kepercayaan didasarkan pada hanya 16 blok waktu dan karena itu bersifat perkiraan. Prediksi untuk RQ2 dan RQ3 sudah ada sebelum RQ dirumuskan, dan uji per kelompok tidak dikoreksi untuk perbandingan berganda. Terakhir, rekaman boleh dipakai untuk penelitian hanya dengan syarat dataset tidak dipublikasikan, sehingga pihak luar tidak dapat memeriksa ulang hasil dengan data yang sama.
+
+\section{Status Pekerjaan Pendukung}
 \label{sec:rq-papuanv2-status}
 
-Tidak ada hasil dari jalur Papuan V2 atau jalur titik-fitur wajah yang dipakai untuk menjawab RQ1 sampai RQ3. Pada jalur Papuan V2, 150 potongan dari kumpulan 645 potongan diberi label emosi oleh satu anotator; anotator kedua tidak dipakai. Label ini tidak dipakai dalam evaluasi mana pun. Pada jalur titik-fitur wajah, 64 gambar sudah diperiksa manusia, dan model regresi Ridge berbasis piksel belum menunjukkan perbaikan berarti dibanding model \textit{mean-shape} (\S\ref{sec:methodology-landmarks}). Titik-fitur yang ada kemudian dipakai sebagai alat bantu visual pada pelabelan ulang Protokol B (\S\ref{sec:protocol-b}), bukan sebagai masukan model; 75 dari 227 potongan tidak memiliki titik-fitur sama sekali.
+Tidak ada hasil dari ekstraksi kedua atau dari jalur titik-fitur yang dipakai untuk menjawab RQ1 sampai RQ3. Pada ekstraksi kedua, 150 potongan diberi label emosi oleh satu anotator, dan label tersebut tidak dipakai dalam evaluasi. Pada jalur titik-fitur, 64 gambar sudah diperiksa manusia, dan regresi Ridge berbasis piksel belum lebih baik daripada model rerata-bentuk (\S\ref{sec:methodology-landmarks}). Titik-fitur yang ada dipakai sebagai alat bantu visual pada pelabelan ulang Protokol B, bukan sebagai masukan model, dan 75 dari 227 potongan tidak memiliki titik-fitur sama sekali.

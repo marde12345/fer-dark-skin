@@ -1,0 +1,93 @@
+% Sumber: docs/EXP-010_FAIRNESS_135.md, docs/EXP-011_CLAHE_FAIRNESS_135.md,
+% docs/EXP-007_ARCFACE_EVALUATION.md, experiments/EXP-012-relabel/results/REPORT.md,
+% docs/RESEARCH_FINDINGS.md, RESEARCH_DECISIONS.md (Keputusan 1 sampai 7).
+% Tujuan model terpadu dicatat dari keterangan penulis (RESEARCH_DECISIONS.md Keputusan 7).
+% Revisi 2026-12-04: tiga iterasi DSRM, selaras dengan Bab III dan Bab IV (docs/REVISION_PLAN_ITERASI2_2026-12-03.md).
+\chapter{PENDAHULUAN}
+\label{chap:introduction}
+
+\section{Latar Belakang}
+\label{sec:background}
+
+Sistem analisis wajah dipakai untuk mengenali identitas, menilai ekspresi, dan mengambil keputusan yang menyangkut orang, tetapi kinerjanya tidak selalu sama untuk semua kelompok. Uji vendor pengenalan wajah oleh NIST\label{abbr:NIST} menemukan perbedaan kinerja antar-kelompok demografis pada sebagian besar algoritma yang diuji \citep{grother2019frvt3}. Pada klasifikasi gender, akurasi rata-rata sistem komersial menyembunyikan tingkat kesalahan yang jauh lebih tinggi pada subkelompok berkulit gelap \citep{buolamwini2018gender}. Bukti yang secara khusus menyangkut warna kulit lebih terbatas dan tidak seragam. Satu analisis tidak menemukan bukti jelas bahwa kulit yang lebih gelap dengan sendirinya menaikkan laju kecocokan palsu pada pengenalan wajah \citep{krishnapriya2020issues}. Titik awal tesis ini adalah penelitian sebelumnya dalam kelompok riset yang sama. \citet{purba2025melanin} mengusulkan praproses \textit{Melanin-Aware}, yang menyesuaikan kekuatan penguatan kontras CLAHE dengan skor kecerahan berbobot setiap wajah, dan memadukannya dengan ArcFace untuk pengenalan identitas orang berkulit gelap. Pada sampel wajah berkulit gelap dari komunitas Papua, praproses ini menaikkan akurasi rata-rata hingga 17\% dibandingkan tanpa praproses dan 7\% dibandingkan CLAHE standar. Karena penelitian tersebut menyangkut pencocokan identitas, belum diketahui apakah persoalan yang sama, dan solusi yang sama, berlaku pada pengenalan ekspresi. Literatur ini menunjukkan bahwa keandalan sistem analisis wajah bagi kelompok berkulit gelap perlu diukur pada data yang relevan, bukan diasumsikan dari hasil pada dataset acuan.
+
+Tesis ini mengukur keandalan tersebut untuk pengenalan ekspresi wajah (\textit{facial expression recognition}, FER), bukan untuk pencocokan identitas. Model FER memetakan citra wajah ke salah satu kelas ekspresi, misalnya Netral, Senang, atau Sedih. Model yang tersedia untuk umum biasanya dilatih pada dataset acuan seperti AffectNet \citep{mollahosseini2017affectnet} dan RAF-DB \citep{li2017reliable}, yang dikumpulkan dengan kamera, populasi, dan instruksi pelabelan tertentu \citep{li2020deep}. Dataset FER membawa bias dari cara pengumpulannya sehingga kinerja model turun pada data yang berbeda dari data latihnya \citep{li2020deeper}. Pada tugas klasifikasi gender, akurasi rata-rata terbukti dapat menyembunyikan perbedaan besar antar-subkelompok tipe kulit \citep{buolamwini2018gender}. Kesalahan FER yang timpang juga dapat merugikan. Sistem yang lebih sering membaca wajah netral sebagai marah pada satu kelompok tidak hanya kurang akurat, tetapi juga memberi kesan keliru tentang orang-orang dalam kelompok tersebut.
+
+Arah penelitian ini adalah keadilan (\textit{fairness}) FER bagi masyarakat Papua. Tujuan jangka panjangnya adalah kesetaraan kinerja FER bagi seluruh masyarakat Indonesia, yang warna kulitnya beragam dari orang Papua sampai orang Indonesia berkulit terang. Artefak yang dituju adalah satu model terpadu (\textit{unified model}) yang bekerja sama andalnya bagi kelompok-kelompok tersebut. \reviewhighlight{Model terpadu tersebut belum dikembangkan dan belum divalidasi dalam tesis ini.} Langkah yang dikerjakan di sini adalah langkah yang harus mendahuluinya, yaitu mengukur apakah model FER yang sudah ada berkinerja berbeda antar-kelompok pada data nyata, dan apakah pendekatan yang tersedia, yaitu praproses kontras, klasifier lain, atau gabungan keduanya, mengubah perbedaan itu.
+
+\section{Rumusan Masalah}
+\label{sec:problem}
+
+Masalah penelitian ini berawal dari dua temuan sebelumnya. Tinjauan pustaka sistematis penulis menemukan bahwa model FER secara konsisten kurang akurat pada wajah berkulit gelap, bahwa wajah berkulit gelap hanya mencakup sekitar 2\% dari dataset acuan seperti AffectNet, dan bahwa belum ada evaluasi pada populasi berkulit gelap dari Asia Tenggara \citep{aza2026slr}. Di dalam kelompok riset yang sama, praproses \textit{Melanin-Aware} terbukti menaikkan akurasi pengenalan identitas wajah berkulit gelap hingga 17\% \citep{purba2025melanin}, tetapi belum diketahui apakah pendekatan serupa membantu pengenalan ekspresi.
+
+Pengamatan awal pada video masyarakat Papua memperlihatkan masalah tersebut secara langsung. Data awalnya adalah 227 potongan wajah dari satu rekaman berdurasi sekitar 96 menit, tanpa label etnis maupun identitas. Kelompok karena itu dibentuk dari kecerahan piksel wajah pada kanal $L^*$ ruang warna CIELAB\label{abbr:LAB}, dan menghasilkan 159 potongan Gelap, 65 Gelap-Sedang, serta 3 Gelap-Terang. Model FER terlatih HSEmotion \citep{savchenko2022hsemotion} hanya mencapai akurasi 22,47\% pada potongan tersebut, dengan 10,77\% pada Gelap-Sedang dibanding 27,67\% pada Gelap, dan 18 wajah Netral diprediksi Marah. Angka awal ini belum disertai selang kepercayaan, bergantung pada satu anotator, dan dihitung dengan masukan BGR yang kemudian diketahui keliru (Bab~\ref{chap:results} \S\ref{sec:it1-rgb}).
+
+Dari kedua sumber tersebut, masalah penelitian dirumuskan sebagai berikut. Pertama, belum ada model FER yang disesuaikan untuk wajah berkulit gelap dalam video tak terkendali, sehingga model terlatih yang tersedia dipakai apa adanya walaupun kinerjanya rendah dan kesalahannya merugikan. Kedua, belum ada cara yang andal untuk mengukur apakah suatu model lebih adil pada data semacam ini, karena data tidak memiliki label demografis, labelnya sulit disepakati, dan orang yang sama muncul berulang kali dalam video.
+
+\section{Pertanyaan Penelitian}
+\label{sec:rq}
+
+Untuk menjawab masalah pertama, tesis ini mengembangkan \textbf{model inklusif} yang adaptif terhadap kecerahan kulit. Model ini menerapkan CLAHE dinamis, dengan kekuatan yang disesuaikan pada kecerahan setiap wajah, sebelum klasifier Regresi Logistik di atas representasi wajah yang dibekukan. Gagasan memadukan CLAHE dinamis dengan representasi wajah berasal dari \textit{Melanin-Aware} \citep{purba2025melanin}, sedangkan pemakaian representasi yang dibekukan dengan klasifier yang dilatih pada data Papua adalah rancangan tesis ini. Model dikembangkan dalam dua bentuk, yaitu \textbf{model inklusif-ArcFace} dengan \textit{embedding} identitas ArcFace dan \textbf{model inklusif-ekspresi} dengan fitur ekspresi HSEmotion dan klasifier yang diadaptasi dari kepala klasifikasi HSEmotion sendiri. Model disebut inklusif karena dirancang untuk wajah berkulit gelap, bukan karena sudah terbukti adil, karena hal itulah yang diuji. Model ini adaptif dalam dua arti. Praprosesnya menyesuaikan kekuatan penguatan kontras dengan kecerahan setiap wajah, dan klasifiernya diadaptasi dari model terlatih ke data wajah berkulit gelap. Pertanyaan penelitian (\textit{research question}, RQ\label{abbr:RQ}) utamanya adalah sebagai berikut.
+
+\begin{quote}
+\reviewhighlight{Bagaimana mengembangkan model FER inklusif yang adaptif terhadap kecerahan kulit agar kinerjanya pada wajah berkulit gelap dalam video tak terkendali meningkat dan kesenjangan antar-kelompok kecerahan berkurang, dibandingkan model FER terlatih yang dipakai apa adanya?}
+\end{quote}
+
+Kelompok kecerahan kulit dibagi menjadi tiga, yaitu Gelap, Gelap-Sedang, dan Gelap-Terang. Gelap-Terang adalah kelompok yang paling terang di antara wajah pada data ini, yang seluruhnya tetap tergolong berkulit gelap. Pertanyaan utama dijabarkan menjadi tiga RQ.
+
+\begin{description}
+  \item[RQ1, garis dasar.] Seberapa besar kesenjangan kinerja model FER terlatih (HSEmotion) antar-kelompok kecerahan, dan pola kesalahan apa yang mendasarinya?
+  \item[RQ2, sumbangan komponen.] Bagaimana sumbangan praproses yang adaptif terhadap kecerahan kulit dan pilihan representasi serta klasifier terhadap kinerja dan kesenjangan, bila masing-masing diuji terpisah?
+  \item[RQ3, model inklusif.] Seberapa besar model inklusif meningkatkan akurasi keseluruhan, akurasi kelompok terburuk, dan ketepatan membaca Marah, serta mengurangi kesenjangan, dibandingkan HSEmotion?
+\end{description}
+
+Ketiga RQ dijawab melalui tiga iterasi \textit{Design Science Research Methodology} \citep{peffers2007dsrm}. Iterasi pertama memakai 135 potongan dengan label dari satu anotator. Evaluasinya menemukan akar masalah pada data, label, dan prosedur, yang ditangani pada iterasi kedua dengan 670 potongan dari dua rekaman dan label dari enam anotator. Evaluasi iterasi kedua lalu menunjukkan bahwa model inklusif-ArcFace gagal karena representasi identitasnya, sehingga iterasi ketiga mengembangkan model inklusif-ekspresi pada data yang sama. Jawaban atas RQ1 dan RQ2 didasarkan pada iterasi kedua dan ketiga, jawaban atas RQ3 pada iterasi ketiga, dan iterasi pertama dilaporkan lengkap sebagai pembanding. Pertanyaan ini sengaja tidak mengasumsikan bahwa kesenjangan pasti berkurang, karena hal itulah yang diuji.
+
+\section{Tujuan Penelitian}
+\label{sec:objectives}
+
+Tujuan penelitian ini adalah sebagai berikut.
+\begin{enumerate}
+  \item Mengembangkan model FER inklusif yang adaptif terhadap kecerahan kulit, yang memadukan CLAHE dinamis berbasis skor kecerahan dengan representasi wajah yang dibekukan dan klasifier yang dilatih pada data Papua, lalu menyempurnakannya melalui tiga iterasi DSRM sampai menjadi model inklusif-ekspresi yang mengadaptasi kepala klasifikasi HSEmotion (RQ3).
+  \item Mengembangkan alat anotasi daring untuk banyak anotator beserta prosedur evaluasi keadilan untuk data tanpa label demografis, yang terdiri atas label mayoritas dari anotator yang tidak melihat prediksi model, pemeriksaan kelompok kecerahan terhadap penilaian warna kulit Monk, validasi silang yang memisahkan orang yang sama, dan selang kepercayaan yang memperhitungkan ketergantungan waktu.
+  \item Mengembangkan sistem demonstrasi yang menjalankan model inklusif untuk membaca ekspresi wajah dari kamera atau video secara langsung.
+  \item Menganalisis kesenjangan kinerja HSEmotion sebagai garis dasar (RQ1) dan sumbangan setiap komponen model inklusif terhadap kinerja dan kesenjangan (RQ2).
+\end{enumerate}
+
+\section{Ringkasan Metodologi}
+\label{sec:method-summary}
+
+Pada iterasi pertama, 100 \textit{frame} sampel diambil dari satu rekaman. Wajah dideteksi dengan pendeteksi SCRFD\label{abbr:SCRFD} dari pustaka InsightFace dan dipotong dengan bantalan 20\%, menghasilkan 227 potongan. Satu anotator memberi label ekspresi, dan subset 135 potongan dalam lima kelas menjadi populasi evaluasi. Empat kondisi model dibandingkan pada potongan yang sama, yaitu HSEmotion apa adanya sebagai garis dasar, model inklusif, dan kedua komponen model inklusif yang diuji terpisah, yaitu HSEmotion setelah CLAHE dinamis \citep{zuiderveld1994clahe} dan Regresi Logistik di atas \textit{embedding} ArcFace yang dibekukan \citep{deng2019arcface}. Analisis sensitivitas melabel ulang potongan oleh anotator kedua.
+
+Pada iterasi kedua, wajah diambil dari seluruh durasi dua rekaman, disaring kualitasnya, dan disusun menjadi 670 potongan yang lebih seimbang antar-kelompok, setelah wajah tokoh publik dan wajah di dalam foto dikeluarkan. Potongan dinilai melalui alat anotasi daring oleh anotator yang tidak melihat prediksi model, dengan label ekspresi dan nilai warna kulit Monk \citep{monk2023mst}. Label mayoritas yang jelas tersedia untuk 358 potongan. Keempat kondisi model yang sama dievaluasi ulang, dengan masukan HSEmotion yang sudah diperbaiki menjadi RGB dan validasi silang yang memisahkan orang yang sama. Pada iterasi ketiga, model inklusif-ekspresi mengganti \textit{embedding} ArcFace dengan fitur ekspresi 1.280 dimensi dari HSEmotion, dan klasifiernya diadaptasi dari kepala klasifikasi HSEmotion, lalu dievaluasi pada potongan dan prosedur yang sama.
+
+\section{Ringkasan Evaluasi}
+\label{sec:evaluation-summary}
+
+Karena RQ utama menanyakan dua hal, tesis ini memakai dua ukuran utama. Untuk pertanyaan keadilan, ukuran utamanya adalah \reviewhighlight{kesenjangan akurasi, yaitu akurasi kelompok Gelap dikurangi akurasi kelompok Gelap-Sedang}. Untuk pengembangan model, ukuran utamanya adalah akurasi keseluruhan dan akurasi kelompok terburuk, yaitu kinerja pada kelompok yang paling dirugikan \citep{sagawa2020dro}. F1 makro dan laju salah dibaca Marah menjadi ukuran pendukung. Sebagai acuan, akurasi tersebut dibandingkan dengan seberapa sering satu anotator sepakat dengan mayoritas anotator lain pada potongan yang sama. Kesepakatan antar-anotator diukur dengan \textit{Krippendorff's alpha} \citep{krippendorff2011alpha}.
+
+Ketidakpastian dinyatakan dengan selang kepercayaan (SK\label{abbr:SK}) 95\% dari \textit{bootstrap} berkelompok. Potongan dari \textit{frame} yang berdekatan saling bergantung, sehingga yang diambil ulang adalah blok waktu, bukan potongan tunggal \citep{kunsch1989jackknife}. Dua kondisi pada potongan yang sama dibandingkan dengan uji McNemar eksak \citep{mcnemar1947note,dietterich1998approximate}. Kesenjangan dianggap terukur bila SK-nya tidak memuat nol, dan SK yang memuat nol berarti pengaruhnya tidak dapat disimpulkan dari sampel ini, bukan bahwa pengaruhnya nol.
+
+\section{Kebaruan Penelitian}
+\label{sec:contributions}
+
+Sebagian besar penelitian keadilan FER memakai dataset acuan berskala besar yang memiliki anotasi atribut demografis \citep{hosseini2025faces,chhua2024bias}. Sejauh penelusuran pustaka dalam tesis ini, belum ada evaluasi yang mengukur kesenjangan kinerja model FER terlatih pada rekaman nyata dari masyarakat di Papua, yaitu populasi yang jarang terwakili dalam dataset acuan dan tidak memiliki anotasi demografis. Tesis ini tidak mengusulkan arsitektur jaringan atau teknik baru. Kebaruannya terletak pada tiga hal.
+\begin{enumerate}
+  \item \textbf{Evaluasi keadilan FER pada data yang belum pernah dievaluasi}: Tinjauan pustaka sistematis penulis menemukan bahwa populasi berkulit gelap dari Asia Tenggara belum pernah dievaluasi \citep{aza2026slr}. Kesenjangan kinerja diukur pada video nyata masyarakat Papua dengan SK yang memperhitungkan ketergantungan antar-\textit{frame}, dan kelompok kecerahan yang dipakai sebagai proksi diperiksa terhadap penilaian warna kulit oleh banyak penilai.
+  \item \textbf{Bukti bahwa kesimpulan keadilan dapat berbalik ketika data dan prosedur evaluasi diperbaiki}: Melalui tiga iterasi DSRM, tesis ini menunjukkan bahwa label dari satu anotator yang melihat prediksi model, sampel dari segmen rekaman yang pendek, dan validasi silang yang tidak memisahkan orang yang sama dapat menghasilkan kesimpulan yang tidak bertahan. Prosedur evaluasi beserta alat anotasi yang dikembangkan untuk mengatasinya dapat dipakai ulang.
+  \item \textbf{Model FER inklusif sebagai artefak DSRM}: Gabungan CLAHE dinamis dan ArcFace yang memperbaiki pengenalan identitas wajah berkulit gelap \citep{purba2025melanin} dikembangkan menjadi model ekspresi dengan klasifier Regresi Logistik, lalu diuji untuk pertama kalinya berdasarkan pengaruhnya terhadap kesenjangan antar-kelompok, bukan hanya terhadap akurasi, beserta sumbangan setiap komponennya. Model inklusif-ekspresi, yang mengadaptasi kepala klasifikasi HSEmotion ke data Papua, lebih akurat daripada HSEmotion secara signifikan pada semua kelompok, termasuk kelompok terburuk.
+\end{enumerate}
+
+Kontribusi ini terbatas pada sampel yang dievaluasi. Tesis ini tidak membuat klaim tentang sebab-akibat, tentang masyarakat Papua secara umum, atau bahwa salah satu model sudah adil. Model terpadu untuk orang Papua dan orang Indonesia berkulit terang tetap merupakan tujuan kerja lanjutan.
+
+\section{Ruang Lingkup Penelitian}
+\label{sec:scope}
+
+Data berasal dari dua rekaman video acara masyarakat. Kelompok kecerahan adalah proksi yang dihitung dari piksel dan ikut dipengaruhi pencahayaan. Pada iterasi kedua proksi ini sejalan dengan penilaian warna kulit oleh manusia, tetapi penilaian tersebut dibuat dari gambar yang sama. Kelompok yang dibandingkan adalah Gelap, Gelap-Sedang, dan Gelap-Terang, dan tidak ada kelompok kulit terang. Data tidak memiliki label identitas, sehingga orang yang sama hanya dapat dipisahkan sebagian melalui pengelompokan kemiripan wajah. Penelitian ini terbatas pada pengenalan ekspresi dari citra wajah dan tidak mencakup pengenalan identitas, emosi yang sebenarnya dirasakan, maupun sensor lain.
+
+\reviewhighlight{Penggunaan rekaman video untuk penelitian ini diizinkan dengan syarat dataset tidak dipublikasikan}. Karena itu, dataset tidak dirilis, dan wajah hanya ditampilkan sebagai ilustrasi dengan mata ditutup garis hitam.
+
+\section{Sistematika Penulisan}
+\label{sec:organization}
+
+Bab~\ref{chap:literature-review} membahas pustaka tentang FER, representasi wajah ArcFace, CLAHE, dan evaluasi per kelompok. Bab~\ref{chap:methodology} menjelaskan rancangan DSRM, data dan anotasi, kondisi model ketiga iterasi, dan prosedur statistik. Bab~\ref{chap:results} melaporkan hasil iterasi pertama, akar masalah yang ditemukan, hasil iterasi kedua untuk RQ1 dan RQ2, hasil iterasi ketiga untuk RQ3, dan perbandingan ketiga iterasi. Bab~\ref{chap:conclusion} merangkum jawaban, kontribusi, keterbatasan, dan kerja lanjutan menuju model terpadu.
